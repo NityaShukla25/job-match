@@ -1,10 +1,12 @@
 import requests
+import yaml
 
 from fetch_jobs import fetch_jobs
 
-BOARDS = ["figma", "airbnb", "gitlab"]
+with open("profile.yaml") as file:
+    profile = yaml.safe_load(file)
 
-for board in BOARDS:
+for board in profile["companies"]["greenhouse"]:
     try:
         jobs = fetch_jobs(board)
     except requests.RequestException as error:
