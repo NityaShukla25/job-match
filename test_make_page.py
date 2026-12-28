@@ -26,3 +26,29 @@ def test_job_text_cannot_add_code_to_the_page():
     page = build_page([JOB], "2026-12-28", "today")
     assert "SDE &lt;I&gt;" in page
     assert "SDE <I>" not in page
+
+
+def test_score_and_skills_are_shown():
+    assert "Skill match" not in build_page([JOB], "2026-12-28", "today")
+    job = {**JOB, "score": 40, "have": ["Python", "SQL"], "missing": ["AWS", "Docker", "Go"]}
+    page = build_page([job], "2026-12-28", "today")
+    assert "Skill match 40/100" in page
+    assert "Python, SQL" in page
+    assert "AWS, Docker, Go" in page
+
+
+def test_score_of_zero_is_still_a_score():
+    job = {**JOB, "score": 0, "have": [], "missing": ["AWS"]}
+    assert "Skill match 0/100" in build_page([job], "2026-12-28", "today")
+
+
+def test_job_without_a_score_says_so():
+    job = {**JOB, "score": None, "have": ["Python"], "missing": []}
+    page = build_page([job], "2026-12-28", "today")
+    assert "Not enough information" in page
+    assert "/100" not in page
+
+
+def test_page_has_the_name():
+    page = build_page([JOB], "2026-12-28", "today", "A <b>")
+    assert 'data-name="A &lt;b&gt;"' in page

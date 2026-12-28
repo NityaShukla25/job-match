@@ -36,9 +36,11 @@
   .badge { font-size: 13px; font-weight: 600; padding: 2px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--soft); }
   .badge.new { color: var(--new); background: var(--new-tint); border-color: transparent; }
   .badge.fresher { color: var(--main); background: var(--tint); border-color: transparent; }
+  .badge.score { color: var(--text); border-color: var(--main); }
   h2 { margin: 0 0 4px; font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; }
   .job p { margin: 0; }
   .place { color: var(--soft); }
+  .job .skills { margin-top: 8px; font-size: 14px; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 16px; }
   .apply { background: var(--main); color: var(--on-main); font-weight: 600; text-decoration: none; padding: 8px 18px; border-radius: 8px; }
   .apply:hover { filter: brightness(1.1); }
@@ -55,7 +57,10 @@
 <body>
 <main>
 <header>
-  <h1>Job Match</h1>
+  <div>
+    <h1 id="greeting" data-name="[[NAME]]">Job Match</h1>
+    <p id="line"></p>
+  </div>
   <p>[[SUMMARY]]</p>
 </header>
 <div class="tools">
@@ -65,6 +70,10 @@
   </select>
   <select id="city" aria-label="City">
     <option value="">All cities</option>
+  </select>
+  <select id="startup" aria-label="Company type">
+    <option value="">All companies</option>
+    <option value="yes">Startups only</option>
   </select>
   <select id="level" aria-label="Experience">
     <option value="">All experience levels</option>
@@ -86,10 +95,65 @@
 <p id="empty" hidden></p>
 </main>
 <script>
+  const LINES = [
+    "One honest application today is enough.",
+    "You don't need every skill, just the next one.",
+    "Small steps still show up on the map.",
+    "Someone is hiring for what you're learning right now.",
+    "Read one job closely instead of ten quickly.",
+    "Your first job only has to be a start.",
+    "A finished small project beats a perfect plan.",
+    "Being new also means being quick to learn.",
+    "Today's bug is tomorrow's interview story.",
+    "Apply first, doubt later.",
+    "A no today leaves room for a better yes.",
+    "Fix one line of your resume, then send it.",
+    "Curiosity is experience in progress.",
+    "Every engineer you admire once asked basic questions.",
+    "Keep going at a pace you can repeat tomorrow.",
+    "What confused you last month is easy now.",
+    "Show your work, even the unfinished parts.",
+    "The right team will value how you think.",
+    "Practice a little, rest a little, come back.",
+    "You can't control replies, but you can control effort.",
+    "Pick one job, one skill, one hour.",
+    "Clear beats clever, in code and in resumes.",
+    "Asking for help is part of the job.",
+    "Slow progress is still ahead of standing still.",
+    "Build something you'd enjoy explaining.",
+    "Your path doesn't have to look like anyone else's.",
+    "Prepare well, then trust yourself.",
+    "Each attempt teaches the next one.",
+    "Leave today a little better prepared than yesterday.",
+    "Good things start as rough drafts.",
+  ];
+
+  function greetingFor(now) {
+    const hour = now.getHours();
+    if (hour >= 5 && hour < 12) return "Good morning";
+    if (hour >= 12 && hour < 17) return "Good afternoon";
+    return "Good evening";
+  }
+
+  function lineFor(now) {
+    const day = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000;
+    return LINES[day % LINES.length];
+  }
+
+  function showGreeting() {
+    const now = new Date();
+    const greeting = document.getElementById("greeting");
+    const name = greeting.dataset.name;
+    greeting.textContent = greetingFor(now) + (name ? `, ${name}` : "");
+    document.getElementById("line").textContent = lineFor(now);
+  }
+  showGreeting();
+
   const search = document.getElementById("search");
   const role = document.getElementById("role");
   const city = document.getElementById("city");
   const level = document.getElementById("level");
+  const startup = document.getElementById("startup");
   const tabs = [...document.querySelectorAll(".tab")];
   const jobs = [...document.querySelectorAll(".job")];
   const STORE = "job-match-marks";
@@ -113,7 +177,7 @@
       mark.title = job.querySelector("h2").textContent;
       mark.company = job.querySelector(".company").textContent;
       mark.place = job.querySelector(".place").textContent;
-      mark.data = { level: job.dataset.level, roles: job.dataset.roles, cities: job.dataset.cities };
+      mark.data = { level: job.dataset.level, roles: job.dataset.roles, cities: job.dataset.cities, startup: job.dataset.startup };
       marks[job.dataset.link] = mark;
     } else {
       delete marks[job.dataset.link];
@@ -184,6 +248,7 @@
         && `${text.join(" ")} ${job.dataset.cities}`.toLowerCase().includes(words)
         && (!role.value || job.dataset.roles.split("|").includes(role.value))
         && (!city.value || job.dataset.cities.split("|").includes(city.value))
+        && (!startup.value || job.dataset.startup === startup.value)
         && (!level.value || job.dataset.level === level.value);
       job.hidden = !fits;
       if (fits) shown += 1;
@@ -203,7 +268,7 @@
 
   fillOptions(role, "roles");
   fillOptions(city, "cities");
-  for (const control of [search, role, city, level]) {
+  for (const control of [search, role, city, startup, level]) {
     control.addEventListener("input", update);
   }
   addClosedJobs();

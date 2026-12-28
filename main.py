@@ -7,8 +7,10 @@ import yaml
 from database import load_jobs, mark_emailed, open_database, save_job
 from fetch_jobs import fetch_ashby, fetch_greenhouse, fetch_lever
 from filters import experience_level, is_in_india, matches_role, pay_status
+from groups import is_startup
 from make_page import build_page
 from send_email import jobs_email, send_email
+from skills import score_jobs
 
 FETCHERS = {
     "greenhouse": fetch_greenhouse,
@@ -67,11 +69,21 @@ for source, fetch in FETCHERS.items():
             print()
 
 two_days_ago = (date.today() - timedelta(days=2)).isoformat()
-saved_jobs = load_jobs(connection, two_days_ago)
+saved_jobs = [dict(job) for job in load_jobs(connection, two_days_ago)]
+
+for job in saved_jobs:
+    job["startup"] = is_startup(job["company"], profile.get("startups", []))
+
+try:
+    saved_jobs = score_jobs(saved_jobs)
+    print("Scored", len(saved_jobs), "jobs against the resume")
+except Exception as error:
+    # The page is still useful without scores, so never stop here.
+    print("Could not score the jobs:", error)
 
 updated = datetime.now().strftime("%d %b %Y, %I:%M %p")
 with open("jobs.html", "w", encoding="utf-8") as file:
-    file.write(build_page(saved_jobs, today, updated))
+    file.write(build_page(saved_jobs, today, updated, profile.get("name", "")))
 
 to_email = [job for job in saved_jobs if job["emailed"] is None]
 if not profile.get("email_alerts"):

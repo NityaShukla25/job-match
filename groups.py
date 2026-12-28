@@ -26,6 +26,13 @@ for city in [
     CITY_NAMES[city] = city
 
 
+def is_startup(company, startups):
+    def plain(name):
+        return re.sub(r"[^a-z0-9]", "", name.lower())
+
+    return plain(company) in {plain(name) for name in startups}
+
+
 def role_groups(title):
     words = simplify(title)
     groups = []
