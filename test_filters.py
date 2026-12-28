@@ -47,6 +47,20 @@ def test_finds_experienced_jobs():
     assert experience_level("Software Engineer", "2+ years") == "needs experience"
 
 
+def test_highest_requirement_counts():
+    description = "2+ years of coding and 1+ years of Go"
+    assert experience_level("Software Engineer", description) == "needs experience"
+
+
+def test_zero_years_is_fresher():
+    description = "0-1 years. Our team has 10 years of experience"
+    assert experience_level("Software Engineer", description) == "fresher"
+
+
+def test_one_year_has_its_own_label():
+    assert experience_level("Software Engineer", "1-3 years") == "about 1 year"
+
+
 def test_experience_can_be_missing():
     assert experience_level("Software Engineer", "") == "not stated"
 

@@ -68,9 +68,13 @@ def experience_level(title, description):
         return "fresher"
 
     years = [int(number) for number in YEARS_TEXT.findall(description)]
-    if years and min(years) >= 2:
+    if 0 in years:
+        return "fresher"
+    if years and max(years) >= 2:
         return "needs experience"
-    if years or FRESHER_TEXT.search(description):
+    if years:
+        return "about 1 year"
+    if FRESHER_TEXT.search(description):
         return "fresher"
     return "not stated"
 
