@@ -1,11 +1,12 @@
 import requests
 import yaml
 
-from fetch_jobs import fetch_greenhouse, fetch_lever
+from fetch_jobs import fetch_ashby, fetch_greenhouse, fetch_lever
 
 FETCHERS = {
     "greenhouse": fetch_greenhouse,
     "lever": fetch_lever,
+    "ashby": fetch_ashby,
 }
 
 with open("profile.yaml") as file:

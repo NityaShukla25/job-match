@@ -45,3 +45,26 @@ def fetch_lever(board):
         }
         jobs.append(job)
     return jobs
+
+
+def fetch_ashby(board):
+    url = f"https://api.ashbyhq.com/posting-api/job-board/{board}"
+    response = requests.get(url, timeout=10)
+    response.raise_for_status()
+    data = response.json()
+
+    jobs = []
+    for item in data["jobs"]:
+        locations = [item["location"]]
+        for extra in item["secondaryLocations"]:
+            locations.append(extra["location"])
+
+        job = {
+            "title": item["title"],
+            "company": board,
+            "location": "; ".join(locations),
+            "link": item["jobUrl"],
+            "description": clean_text(item["descriptionHtml"]),
+        }
+        jobs.append(job)
+    return jobs
