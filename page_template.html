@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="3600">
+<title>Job Match</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f3f5f4; --card: #ffffff; --text: #17211d; --soft: #57645e;
+    --line: #d9dfdc; --main: #0f6b4f; --on-main: #ffffff; --tint: #e2f1ea;
+    --new: #9a3b12; --new-tint: #fdeadf;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #121715; --card: #1b2220; --text: #e7edea; --soft: #a2afa9;
+      --line: #313b37; --main: #6fd0ab; --on-main: #0b2219; --tint: #1f3a30;
+      --new: #ffb48f; --new-tint: #45281b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 24px; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: -0.02em; }
+  header p { margin: 0; color: var(--soft); }
+  .tools { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+  input, select { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  input { flex: 1 1 260px; min-width: 0; }
+  :focus-visible { outline: 2px solid var(--main); outline-offset: 2px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+  .job { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .job[hidden] { display: none; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .badge { font-size: 13px; font-weight: 600; padding: 2px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--soft); }
+  .badge.new { color: var(--new); background: var(--new-tint); border-color: transparent; }
+  .badge.fresher { color: var(--main); background: var(--tint); border-color: transparent; }
+  h2 { margin: 0 0 4px; font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; }
+  .job p { margin: 0; }
+  .place { color: var(--soft); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 16px; }
+  .apply { background: var(--main); color: var(--on-main); font-weight: 600; text-decoration: none; padding: 8px 18px; border-radius: 8px; }
+  .apply:hover { filter: brightness(1.1); }
+  .mark { font: inherit; font-weight: 600; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+  .mark:hover, .tab:hover { border-color: var(--main); }
+  .mark[aria-pressed="true"] { color: var(--main); background: var(--tint); border-color: var(--main); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .tab { font: inherit; font-weight: 600; color: var(--soft); background: transparent; border: 1px solid var(--line); border-radius: 99px; padding: 6px 16px; cursor: pointer; }
+  .tab[aria-pressed="true"] { color: var(--on-main); background: var(--main); border-color: var(--main); }
+  #empty { color: var(--soft); }
+  #problem { color: var(--new); }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Job Match</h1>
+  <p>[[SUMMARY]]</p>
+</header>
+<div class="tools">
+  <input id="search" type="search" placeholder="Search title, company or city" aria-label="Search jobs">
+  <select id="role" aria-label="Role">
+    <option value="">All roles</option>
+  </select>
+  <select id="city" aria-label="City">
+    <option value="">All cities</option>
+  </select>
+  <select id="level" aria-label="Experience">
+    <option value="">All experience levels</option>
+    <option value="fresher">Fresher</option>
+    <option value="about 1 year">About 1 year</option>
+    <option value="not stated">Experience not stated</option>
+  </select>
+</div>
+<div class="tabs" role="group" aria-label="Show">
+  <button type="button" class="tab" data-tab="all" aria-pressed="true">All</button>
+  <button type="button" class="tab" data-tab="new" aria-pressed="false">New</button>
+  <button type="button" class="tab" data-tab="saved" aria-pressed="false">Saved</button>
+  <button type="button" class="tab" data-tab="applied" aria-pressed="false">Applied</button>
+</div>
+<p id="problem" role="alert" hidden>Your browser couldn't store this. Your marks may be lost when you close the page.</p>
+<div class="cards">
+[[CARDS]]
+</div>
+<p id="empty" hidden></p>
+</main>
+<script>
+  const search = document.getElementById("search");
+  const role = document.getElementById("role");
+  const city = document.getElementById("city");
+  const level = document.getElementById("level");
+  const tabs = [...document.querySelectorAll(".tab")];
+  const jobs = [...document.querySelectorAll(".job")];
+  const STORE = "job-match-marks";
+  let marks = readMarks();
+  let tab = "all";
+
+  // Your marks live in the browser, under each job's link.
+  function readMarks() {
+    try {
+      return JSON.parse(localStorage.getItem(STORE)) || {};
+    } catch {
+      return {};
+    }
+  }
+
+  function toggleMark(job, name) {
+    marks = readMarks();
+    const mark = marks[job.dataset.link] || {};
+    mark[name] = !mark[name];
+    if (mark.saved || mark.applied) {
+      mark.title = job.querySelector("h2").textContent;
+      mark.company = job.querySelector(".company").textContent;
+      mark.place = job.querySelector(".place").textContent;
+      mark.data = { level: job.dataset.level, roles: job.dataset.roles, cities: job.dataset.cities };
+      marks[job.dataset.link] = mark;
+    } else {
+      delete marks[job.dataset.link];
+    }
+    try {
+      localStorage.setItem(STORE, JSON.stringify(marks));
+    } catch {
+      document.getElementById("problem").hidden = false;
+    }
+    update();
+  }
+
+  // A marked job that the company has removed still gets a card in Saved and Applied.
+  function addClosedJobs() {
+    const listed = new Set(jobs.map((job) => job.dataset.link));
+    for (const [link, mark] of Object.entries(marks)) {
+      if (listed.has(link)) continue;
+      const card = document.createElement("article");
+      card.className = "job";
+      Object.assign(card.dataset, mark.data, { link, new: "no", closed: "yes" });
+      card.innerHTML = `<div class="badges"><span class="badge">No longer listed</span></div>
+        <h2></h2><p class="company"></p><p class="place"></p>
+        <div class="actions">
+          <button type="button" class="mark" data-mark="saved">Save</button>
+          <button type="button" class="mark" data-mark="applied">Applied</button>
+        </div>`;
+      card.querySelector("h2").textContent = mark.title;
+      card.querySelector(".company").textContent = mark.company;
+      card.querySelector(".place").textContent = mark.place;
+      document.querySelector(".cards").append(card);
+      jobs.push(card);
+    }
+  }
+
+  function inTab(job, name) {
+    if (name === "saved" || name === "applied") {
+      return Boolean(marks[job.dataset.link]?.[name]);
+    }
+    return !job.dataset.closed && (name === "all" || job.dataset.new === "yes");
+  }
+
+  // Fill a dropdown with the values found on the cards, and how many jobs have each.
+  function fillOptions(select, label) {
+    const counts = {};
+    for (const job of jobs) {
+      for (const value of job.dataset[label].split("|")) {
+        counts[value] = (counts[value] || 0) + 1;
+      }
+    }
+    const values = Object.keys(counts).sort((a, b) =>
+      (a === "Other") - (b === "Other") || a.localeCompare(b));
+    for (const value of values) {
+      select.add(new Option(`${value} (${counts[value]})`, value));
+    }
+  }
+
+  function update() {
+    const words = search.value.trim().toLowerCase();
+    let shown = 0;
+    for (const job of jobs) {
+      for (const button of job.querySelectorAll(".mark")) {
+        const on = Boolean(marks[job.dataset.link]?.[button.dataset.mark]);
+        button.setAttribute("aria-pressed", on);
+        if (button.dataset.mark === "saved") button.textContent = on ? "Saved" : "Save";
+      }
+      const text = ["h2", ".company", ".place"].map((part) => job.querySelector(part).textContent);
+      const fits = inTab(job, tab)
+        && `${text.join(" ")} ${job.dataset.cities}`.toLowerCase().includes(words)
+        && (!role.value || job.dataset.roles.split("|").includes(role.value))
+        && (!city.value || job.dataset.cities.split("|").includes(city.value))
+        && (!level.value || job.dataset.level === level.value);
+      job.hidden = !fits;
+      if (fits) shown += 1;
+    }
+    for (const button of tabs) {
+      const name = button.dataset.tab;
+      const count = jobs.filter((job) => inTab(job, name)).length;
+      button.textContent = `${name[0].toUpperCase()}${name.slice(1)} ${count}`;
+      button.setAttribute("aria-pressed", name === tab);
+    }
+    const empty = document.getElementById("empty");
+    empty.hidden = shown > 0;
+    empty.textContent = jobs.some((job) => inTab(job, tab))
+      ? "No jobs match. Try a different search or filter."
+      : { all: "No jobs yet.", new: "No new jobs today.", saved: "No saved jobs yet. Press Save on a job to keep it here.", applied: "No applied jobs yet. Press Applied on a job after you apply." }[tab];
+  }
+
+  fillOptions(role, "roles");
+  fillOptions(city, "cities");
+  for (const control of [search, role, city, level]) {
+    control.addEventListener("input", update);
+  }
+  addClosedJobs();
+  document.querySelector(".cards").addEventListener("click", (event) => {
+    const button = event.target.closest(".mark");
+    if (button) toggleMark(button.closest(".job"), button.dataset.mark);
+  });
+  for (const button of tabs) {
+    button.addEventListener("click", () => { tab = button.dataset.tab; update(); });
+  }
+  update();
+</script>
+</body>
+</html>

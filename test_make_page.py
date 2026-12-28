@@ -12,14 +12,14 @@ JOB = {
 
 def test_page_shows_the_job():
     page = build_page([JOB], "2026-12-28", "today")
-    assert "Hevodata" in page
+    assert "Hevo Data" in page
     assert "https://example.com/job/1" in page
-    assert "1 jobs, 1 new" in page
+    assert "1 job, 1 new" in page
 
 
 def test_old_job_is_not_marked_new():
     page = build_page([JOB], "2026-12-29", "today")
-    assert "1 jobs, 0 new" in page
+    assert "1 job, 0 new" in page
 
 
 def test_job_text_cannot_add_code_to_the_page():
