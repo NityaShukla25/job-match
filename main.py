@@ -1,11 +1,12 @@
-from datetime import date
+from datetime import date, datetime, timedelta
 
 import requests
 import yaml
 
-from database import open_database, save_job
+from database import load_jobs, open_database, save_job
 from fetch_jobs import fetch_ashby, fetch_greenhouse, fetch_lever
 from filters import experience_level, is_in_india, matches_role, pay_status
+from make_page import build_page
 
 FETCHERS = {
     "greenhouse": fetch_greenhouse,
@@ -63,6 +64,12 @@ for source, fetch in FETCHERS.items():
             print(job["link"])
             print()
 
+two_days_ago = (date.today() - timedelta(days=2)).isoformat()
+saved_jobs = load_jobs(connection, two_days_ago)
 connection.close()
+
+updated = datetime.now().strftime("%d %b %Y, %I:%M %p")
+with open("jobs.html", "w", encoding="utf-8") as file:
+    file.write(build_page(saved_jobs, today, updated))
 
 print("Matches:", total_matches, "of", total_jobs, "jobs |", total_new, "new")

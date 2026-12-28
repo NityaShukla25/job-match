@@ -39,3 +39,15 @@ def save_job(connection, job, today):
     connection.commit()
 
     return found is None
+
+
+def load_jobs(connection, since):
+    connection.row_factory = sqlite3.Row
+    return connection.execute("""
+        SELECT * FROM jobs
+        WHERE last_seen >= :since
+        ORDER BY
+            first_seen DESC,
+            CASE level WHEN 'fresher' THEN 1 WHEN 'about 1 year' THEN 2 ELSE 3 END,
+            title
+    """, {"since": since}).fetchall()
