@@ -1,5 +1,7 @@
 import requests
 
+from clean_text import clean_text
+
 
 def fetch_jobs(board):
     url = f"https://boards-api.greenhouse.io/v1/boards/{board}/jobs?content=true"
@@ -14,7 +16,7 @@ def fetch_jobs(board):
             "company": item["company_name"],
             "location": item["location"]["name"],
             "link": item["absolute_url"],
-            "description": item["content"],
+            "description": clean_text(item["content"]),
         }
         jobs.append(job)
     return jobs
