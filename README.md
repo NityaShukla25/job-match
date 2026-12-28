@@ -1,0 +1,189 @@
+# Job Match
+
+Job Match checks company job boards every day, keeps the software jobs in India that suit you, and compares each one with your resume. You see the results on a dashboard that runs on your own computer.
+
+It uses plain Python rules and keyword matching. There is no AI model, no account to create and no API key.
+
+## What it does
+
+- Collects jobs from public Greenhouse, Lever and Ashby job boards
+- Filters by location in India, role, experience and pay
+- Gives each job a skill match out of 100, with matched and missing skills
+- Shows the jobs on a dashboard with search, filters, and Save and Applied buttons
+- Marks new jobs and startups
+- Can email you new jobs (optional, off by default)
+
+## Run it on your computer
+
+You need [Python 3](https://www.python.org/downloads/) and [Git](https://git-scm.com/downloads). The project was built and tested on macOS with Python 3.14.
+
+**1. Get the code**
+
+```bash
+git clone https://github.com/NityaShukla25/job-match.git
+cd job-match
+```
+
+**2. Install the libraries**
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+```
+
+On Windows, use `python` instead of `python3`, and `.venv\Scripts\python` instead of `.venv/bin/python` here and below.
+
+**3. Add your settings**
+
+```bash
+cp profile.example.yaml profile.yaml
+```
+
+Open `profile.yaml` and set your name, roles and companies. The comments in the file explain each setting.
+
+**4. Add your resume**
+
+Save it in the project folder as `resume.pdf`. It must contain real text, not a scanned picture. Without a resume the dashboard still works, but jobs have no skill match.
+
+**5. Run it**
+
+```bash
+.venv/bin/python main.py
+```
+
+**6. Open the dashboard**
+
+Open `jobs.html` in your browser. On a Mac:
+
+```bash
+open jobs.html
+```
+
+Run `main.py` again whenever you want fresh jobs. Your Saved and Applied marks are kept in the browser, so use the same browser each time.
+
+## Optional extras
+
+### Update every day (macOS)
+
+Create `~/Library/LaunchAgents/com.jobmatch.daily.plist` with the text below. Replace `/path/to/job-match` with your project folder in all three places.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.jobmatch.daily</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/path/to/job-match/.venv/bin/python</string>
+    <string>/path/to/job-match/main.py</string>
+  </array>
+  <key>WorkingDirectory</key><string>/path/to/job-match</string>
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>9</integer><key>Minute</key><integer>0</integer></dict>
+</dict>
+</plist>
+```
+
+Then turn it on:
+
+```bash
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.jobmatch.daily.plist
+```
+
+It runs at 9 AM each day. To turn it off:
+
+```bash
+launchctl bootout gui/$(id -u)/com.jobmatch.daily
+```
+
+On Linux you can use cron, and on Windows Task Scheduler. Set the project folder as the working directory.
+
+### Email alerts (Gmail)
+
+1. Create a Gmail [app password](https://myaccount.google.com/apppasswords). This needs 2-Step Verification.
+2. Create a file named `.env` in the project folder:
+
+   ```
+   EMAIL_ADDRESS=you@example.com
+   EMAIL_APP_PASSWORD=your-app-password
+   ```
+
+3. Send yourself a test: `.venv/bin/python send_email.py`
+4. Set `email_alerts: true` in `profile.yaml`.
+
+Never share `.env` or add it to Git.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A[Greenhouse, Lever and Ashby APIs] -->|JSON| B[fetch_jobs.py<br>one common job format]
+    P[profile.yaml<br>your settings] --> C
+    B --> C[filters.py<br>location, role, experience, pay]
+    C --> D[(jobs.db<br>SQLite)]
+    D --> E[skills.py<br>skill match]
+    R[resume.pdf] --> F[resume.py<br>reads the text] --> E
+    E --> G[make_page.py + page_template.html]
+    G --> H[jobs.html<br>dashboard]
+    H <--> I[Browser storage<br>Saved and Applied]
+    E -.->|optional| J[send_email.py]
+```
+
+`main.py` runs these steps in order. If one job board doesn't answer, it is skipped and the rest continue.
+
+| File | Job |
+|---|---|
+| `main.py` | Runs everything |
+| `fetch_jobs.py` | Gets jobs from the three job board APIs |
+| `clean_text.py` | Turns HTML descriptions into plain text |
+| `filters.py` | Checks location, role, experience and pay |
+| `database.py` | Saves jobs and remembers which are new |
+| `resume.py` | Reads the text from `resume.pdf` |
+| `skills.py` | Finds skills and works out the score |
+| `groups.py` | Sorts jobs by role and city, and marks startups |
+| `make_page.py` | Builds the dashboard from the template |
+| `page_template.html` | The dashboard's design and buttons |
+| `send_email.py` | Sends the optional email |
+| `test_*.py` | Tests |
+
+### How the score works
+
+The program looks for more than 50 common skills in the job description and in your resume.
+
+```
+score = skills in both / skills the job mentions x 100
+```
+
+A job that mentions fewer than 5 skills shows "Not enough information" instead of a score. The score compares skills only. It is not your chance of getting the job. To add a skill, add one line to `SKILLS` in `skills.py`.
+
+## Tech stack
+
+**Languages:** Python, JavaScript, HTML, CSS, SQL
+
+| Tool | Used for |
+|---|---|
+| [requests](https://requests.readthedocs.io/) | Calling the job board APIs |
+| [Beautiful Soup](https://www.crummy.com/software/BeautifulSoup/) | Cleaning HTML |
+| [PyYAML](https://pyyaml.org/) | Reading `profile.yaml` |
+| [pypdf](https://pypdf.readthedocs.io/) | Reading the resume |
+| [python-dotenv](https://pypi.org/project/python-dotenv/) | Reading `.env` |
+| SQLite | Storing jobs |
+| [pytest](https://docs.pytest.org/) | Tests |
+
+## Run the tests
+
+```bash
+.venv/bin/python -m pytest
+```
+
+## Privacy
+
+Your resume, settings, password and saved jobs stay on your computer. Git ignores `resume.pdf`, `profile.yaml`, `.env`, `jobs.db` and `jobs.html`. The program only contacts the job boards, and Gmail if you turn on email.
+
+## Limits
+
+- It only finds jobs at the companies listed in your `profile.yaml`.
+- It only keeps jobs in India. To change that, edit `is_in_india` in `filters.py`.
+- Experience and skills are found with simple rules, so read the full job post before you apply.
+- It does not scrape LinkedIn or sites that don't allow it.

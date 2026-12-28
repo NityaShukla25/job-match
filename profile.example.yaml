@@ -1,0 +1,47 @@
+# Copy this file to profile.yaml, then change it to suit you.
+# profile.yaml is ignored by Git, so your settings stay on your computer.
+
+name: Your name
+
+# Job titles to look for
+roles:
+  - software engineer
+  - SDE
+  - backend developer
+  - frontend developer
+  - full stack developer
+  - AI engineer
+
+# "fresher" hides jobs that ask for 2 or more years. "any" shows all levels.
+level: fresher
+
+# Hide jobs that say they are unpaid
+hide_unpaid: true
+
+# Email yourself new jobs (needs a .env file, see README.md)
+email_alerts: false
+
+# Companies to check, grouped by the job board they use.
+# The name is the last part of the board's address:
+#   https://job-boards.greenhouse.io/gitlab  ->  gitlab
+#   https://jobs.lever.co/mindtickle         ->  mindtickle
+#   https://jobs.ashbyhq.com/sarvam          ->  sarvam
+companies:
+  greenhouse:
+    - gitlab
+    - hackerrank
+    - rubrik
+  lever:
+    - hevodata
+    - mindtickle
+  ashby:
+    - headout
+    - sarvam
+    - smallest
+
+# Companies that get the Startup badge
+startups:
+  - Hevo Data
+  - Headout
+  - Sarvam
+  - Smallest
