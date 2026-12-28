@@ -2,7 +2,7 @@ import requests
 import yaml
 
 from fetch_jobs import fetch_ashby, fetch_greenhouse, fetch_lever
-from filters import is_in_india
+from filters import is_in_india, matches_role
 
 FETCHERS = {
     "greenhouse": fetch_greenhouse,
@@ -24,7 +24,7 @@ for source, fetch in FETCHERS.items():
 
         matches = []
         for job in jobs:
-            if is_in_india(job["location"]):
+            if is_in_india(job["location"]) and matches_role(job["title"], profile["roles"]):
                 matches.append(job)
 
         for job in matches:
