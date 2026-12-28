@@ -13,9 +13,13 @@ def open_database(path):
             level TEXT,
             pay TEXT,
             first_seen TEXT,
-            last_seen TEXT
+            last_seen TEXT,
+            emailed TEXT
         )
     """)
+    columns = [row[1] for row in connection.execute("PRAGMA table_info(jobs)")]
+    if "emailed" not in columns:
+        connection.execute("ALTER TABLE jobs ADD COLUMN emailed TEXT")
     return connection
 
 
@@ -24,7 +28,10 @@ def save_job(connection, job, today):
     found = connection.execute("SELECT 1 FROM jobs WHERE link = :link", row).fetchone()
 
     connection.execute("""
-        INSERT INTO jobs VALUES (
+        INSERT INTO jobs (
+            link, title, company, location, description,
+            level, pay, first_seen, last_seen
+        ) VALUES (
             :link, :title, :company, :location, :description,
             :level, :pay, :today, :today
         )
@@ -51,3 +58,11 @@ def load_jobs(connection, since):
             CASE level WHEN 'fresher' THEN 1 WHEN 'about 1 year' THEN 2 ELSE 3 END,
             title
     """, {"since": since}).fetchall()
+
+
+def mark_emailed(connection, jobs, today):
+    for job in jobs:
+        connection.execute(
+            "UPDATE jobs SET emailed = ? WHERE link = ?", (today, job["link"])
+        )
+    connection.commit()

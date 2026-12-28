@@ -1,4 +1,4 @@
-from database import load_jobs, open_database, save_job
+from database import load_jobs, mark_emailed, open_database, save_job
 
 JOB = {
     "link": "https://example.com/job/1",
@@ -35,3 +35,13 @@ def test_closed_jobs_are_not_loaded():
 
     assert len(load_jobs(connection, "2026-12-20")) == 1
     assert load_jobs(connection, "2026-12-26") == []
+
+
+def test_emailed_job_stays_emailed_when_seen_again():
+    connection = open_database(":memory:")
+    save_job(connection, JOB, "2026-12-28")
+    assert load_jobs(connection, "2026-12-28")[0]["emailed"] is None
+
+    mark_emailed(connection, [JOB], "2026-12-28")
+    save_job(connection, JOB, "2026-12-29")
+    assert load_jobs(connection, "2026-12-29")[0]["emailed"] == "2026-12-28"

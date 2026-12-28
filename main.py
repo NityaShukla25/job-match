@@ -1,12 +1,14 @@
+import smtplib
 from datetime import date, datetime, timedelta
 
 import requests
 import yaml
 
-from database import load_jobs, open_database, save_job
+from database import load_jobs, mark_emailed, open_database, save_job
 from fetch_jobs import fetch_ashby, fetch_greenhouse, fetch_lever
 from filters import experience_level, is_in_india, matches_role, pay_status
 from make_page import build_page
+from send_email import jobs_email, send_email
 
 FETCHERS = {
     "greenhouse": fetch_greenhouse,
@@ -66,10 +68,24 @@ for source, fetch in FETCHERS.items():
 
 two_days_ago = (date.today() - timedelta(days=2)).isoformat()
 saved_jobs = load_jobs(connection, two_days_ago)
-connection.close()
 
 updated = datetime.now().strftime("%d %b %Y, %I:%M %p")
 with open("jobs.html", "w", encoding="utf-8") as file:
     file.write(build_page(saved_jobs, today, updated))
+
+to_email = [job for job in saved_jobs if job["emailed"] is None]
+if not profile.get("email_alerts"):
+    print("Email alerts are paused")
+elif to_email:
+    try:
+        send_email(*jobs_email(to_email))
+        mark_emailed(connection, to_email, today)
+        print("Emailed", len(to_email), "new jobs")
+    except (ValueError, OSError, smtplib.SMTPException) as error:
+        print("Could not send the email:", error)
+else:
+    print("No new jobs to email")
+
+connection.close()
 
 print("Matches:", total_matches, "of", total_jobs, "jobs |", total_new, "new")
