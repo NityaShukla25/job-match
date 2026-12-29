@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 from make_page import company_name
 
 BREVO = "https://api.brevo.com/v3/smtp/email"
+GOOD_SCORE = 70
 
 
 def send_email(subject, body):
@@ -57,6 +58,20 @@ def send_with_brevo(subject, body):
         raise ValueError(f"Brevo refused the email: {reply.status_code} {message}")
 
 
+def jobs_to_email(jobs, today):
+    """Open jobs that fit well and have not been emailed yet."""
+    chosen = []
+    for job in jobs:
+        if job["emailed"] is not None or job["last_seen"] != today:
+            continue
+        # Give Gemini until the next day to score a new job, then use keywords.
+        if not job.get("gemini") and job["first_seen"] == today:
+            continue
+        if (job.get("score") or 0) >= GOOD_SCORE:
+            chosen.append(job)
+    return chosen
+
+
 def jobs_email(jobs):
     word = "job" if len(jobs) == 1 else "jobs"
     parts = []
@@ -64,7 +79,9 @@ def jobs_email(jobs):
         parts.append(
             f"{job['title'].strip()}\n"
             f"{company_name(job['company'])} - {job['location'].strip()}\n"
+            f"Score: {job['score']}/100 ({job.get('scored_by', 'Keywords')})\n"
             f"Experience: {job['level']}\n"
+            + (f"{job['reason']}\n" if job.get("reason") else "") +
             f"{job['link']}"
         )
     return f"{len(jobs)} new {word} for you", "\n\n".join(parts)

@@ -11,7 +11,7 @@ It filters jobs with plain Python rules and stores them in a free MongoDB Atlas 
 - Gives each job a score out of 100, with matched and missing skills, and a short reason when Gemini scored it
 - Shows the jobs on a dashboard with search, filters, and Save and Applied buttons
 - Marks new jobs and startups
-- Can email you new jobs (optional, off by default)
+- Can email you new jobs that score 70 or more (optional, off by default)
 
 ## Run it on your computer
 
@@ -119,20 +119,22 @@ launchctl bootout gui/$(id -u)/com.jobmatch.daily
 
 On Linux you can use cron, and on Windows Task Scheduler. Set the project folder as the working directory.
 
-### Email alerts (Gmail)
+### Email alerts (Brevo)
 
-1. Create a Gmail [app password](https://myaccount.google.com/apppasswords). This needs 2-Step Verification.
+You get one email when new jobs score 70 or more. Each job is emailed once.
+
+1. Create a free [Brevo](https://www.brevo.com/) account, verify your address as a sender, and create an API key.
 2. Add these lines to `.env`:
 
    ```
    EMAIL_ADDRESS=you@example.com
-   EMAIL_APP_PASSWORD=your-app-password
+   BREVO_API_KEY=your-key
    ```
 
-3. Send yourself a test: `.venv/bin/python send_email.py`
+3. Send yourself a test: `.venv/bin/python send_email.py --brevo`
 4. Set `email_alerts: true` in `profile.yaml`.
 
-Sending through [Brevo](https://www.brevo.com/) is being added. To test it, add `BREVO_API_KEY` to `.env`, verify your address as a sender in Brevo, and run `.venv/bin/python send_email.py --brevo`. `main.py` still uses Gmail.
+A new job without a Gemini score waits until the next day, then its keyword score is used. To change the cut-off, edit `GOOD_SCORE` in `send_email.py`.
 
 ## Architecture
 
@@ -172,7 +174,7 @@ flowchart TD
 | `groups.py` | Sorts jobs by role and city, and marks startups |
 | `make_page.py` | Builds the dashboard from the template |
 | `page_template.html` | The dashboard's design and buttons |
-| `send_email.py` | Sends the optional email |
+| `send_email.py` | Picks new, suitable jobs and sends the optional email |
 | `test_*.py` | Tests |
 
 ### How the score works
@@ -214,7 +216,7 @@ The database tests use temporary collections in your MongoDB database and delete
 
 ## Privacy
 
-Your resume, settings and passwords stay on your computer. Job details and scores, including matched and missing skills, are stored in your own MongoDB Atlas database. Git ignores `resume.pdf`, `profile.yaml`, `.env`, `jobs.db` and `jobs.html`. `main.py` only contacts the job boards, MongoDB Atlas, and Gmail if you turn on email. If you add a Gemini key, your skill names, target roles, level and the job texts are sent to Google. On the free tier, Google may use that data and people may read it. Your resume text and name are not sent.
+Your resume, settings and passwords stay on your computer. Job details and scores, including matched and missing skills, are stored in your own MongoDB Atlas database. Git ignores `resume.pdf`, `profile.yaml`, `.env`, `jobs.db` and `jobs.html`. `main.py` only contacts the job boards, MongoDB Atlas, and Brevo if you turn on email. If you add a Gemini key, your skill names, target roles, level and the job texts are sent to Google. On the free tier, Google may use that data and people may read it. Your resume text and name are not sent.
 
 ## Limits
 

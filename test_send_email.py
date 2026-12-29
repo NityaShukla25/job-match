@@ -2,7 +2,7 @@ import pytest
 
 import send_email
 
-from send_email import jobs_email
+from send_email import jobs_email, jobs_to_email
 
 JOB = {
     "title": "SDE I",
@@ -10,7 +10,15 @@ JOB = {
     "location": "Pune",
     "level": "fresher",
     "link": "https://example.com/job/1",
+    "score": 85,
+    "scored_by": "Gemini",
+    "reason": "Suits freshers.",
+    "gemini": {"score": 85},
+    "emailed": None,
+    "first_seen": "2026-12-29",
+    "last_seen": "2026-12-29",
 }
+WAITING = {**JOB, "gemini": None, "scored_by": "Keywords", "reason": None}
 
 
 def test_email_lists_the_jobs():
@@ -18,7 +26,23 @@ def test_email_lists_the_jobs():
     assert subject == "1 new job for you"
     assert "SDE I" in body
     assert "Hevo Data - Pune" in body
+    assert "Score: 85/100 (Gemini)" in body
+    assert "Suits freshers." in body
     assert "https://example.com/job/1" in body
+
+
+@pytest.mark.parametrize("job, chosen", [
+    (JOB, True),
+    ({**JOB, "score": 70}, True),
+    ({**JOB, "score": 69}, False),
+    ({**JOB, "emailed": "2026-12-28"}, False),
+    ({**JOB, "last_seen": "2026-12-28"}, False),
+    (WAITING, False),
+    ({**WAITING, "first_seen": "2026-12-28"}, True),
+    ({**WAITING, "first_seen": "2026-12-28", "score": None}, False),
+])
+def test_only_new_suitable_jobs_are_emailed(job, chosen):
+    assert jobs_to_email([job], "2026-12-29") == ([job] if chosen else [])
 
 
 def test_subject_counts_several_jobs():

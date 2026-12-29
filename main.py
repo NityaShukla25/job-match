@@ -1,4 +1,3 @@
-import smtplib
 from datetime import date, datetime, timedelta
 
 import requests
@@ -13,7 +12,7 @@ from groups import is_startup
 from make_page import build_page
 from resume import read_resume
 from scores import add_gemini_scores
-from send_email import jobs_email, send_email
+from send_email import jobs_email, jobs_to_email, send_with_brevo
 from skills import find_skills, score_jobs, use_gemini_scores
 
 FETCHERS = {
@@ -108,18 +107,18 @@ updated = datetime.now().strftime("%d %b %Y, %I:%M %p")
 with open("jobs.html", "w", encoding="utf-8") as file:
     file.write(build_page(saved_jobs, today, updated, profile.get("name", "")))
 
-to_email = [job for job in saved_jobs if job["emailed"] is None]
+to_email = jobs_to_email(saved_jobs, today)
 if not profile.get("email_alerts"):
     print("Email alerts are paused")
 elif to_email:
     try:
-        send_email(*jobs_email(to_email))
+        send_with_brevo(*jobs_email(to_email))
         mark_emailed(jobs_collection, to_email, today)
         print("Emailed", len(to_email), "new jobs")
-    except (ValueError, OSError, smtplib.SMTPException) as error:
+    except (ValueError, requests.RequestException) as error:
         print("Could not send the email:", error)
 else:
-    print("No new jobs to email")
+    print("No new suitable jobs to email")
 
 client.close()
 
