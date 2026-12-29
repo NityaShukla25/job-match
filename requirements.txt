@@ -4,3 +4,4 @@ beautifulsoup4>=4.12,<5
 pytest>=8,<10
 python-dotenv>=1.0,<2
 pypdf>=5,<8
+pymongo>=4.20,<5
