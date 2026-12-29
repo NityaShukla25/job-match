@@ -32,14 +32,15 @@ def test_score_and_skills_are_shown():
     assert "Skill match" not in build_page([JOB], "2026-12-28", "today")
     job = {**JOB, "score": 40, "have": ["Python", "SQL"], "missing": ["AWS", "Docker", "Go"]}
     page = build_page([job], "2026-12-28", "today")
-    assert "Skill match 40/100" in page
-    assert "Python, SQL" in page
-    assert "AWS, Docker, Go" in page
+    assert "40<small>/100" in page
+    assert "<b>Matched</b><ul><li>Python</li><li>SQL</li></ul>" in page
+    assert "<b>Missing</b><ul><li>AWS</li><li>Docker</li><li>Go</li></ul>" in page
+    assert page.count('<i class="on"></i>') == 2
 
 
 def test_score_of_zero_is_still_a_score():
     job = {**JOB, "score": 0, "have": [], "missing": ["AWS"]}
-    assert "Skill match 0/100" in build_page([job], "2026-12-28", "today")
+    assert "0<small>/100" in build_page([job], "2026-12-28", "today")
 
 
 def test_job_without_a_score_says_so():

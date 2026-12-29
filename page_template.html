@@ -7,62 +7,84 @@
 <title>Job Match</title>
 <style>
   :root {
-    color-scheme: light dark;
-    --page: #f3f5f4; --card: #ffffff; --text: #17211d; --soft: #57645e;
-    --line: #d9dfdc; --main: #0f6b4f; --on-main: #ffffff; --tint: #e2f1ea;
-    --new: #9a3b12; --new-tint: #fdeadf;
+    color-scheme: dark;
+    --page: #141414; --card: #1c1c1c; --text: #ededed; --soft: #a3a3a3;
+    --line: #333333; --raised: #292929; --empty: #3a3a3a; --accent: #8fb4e8;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --page: #121715; --card: #1b2220; --text: #e7edea; --soft: #a2afa9;
-      --line: #313b37; --main: #6fd0ab; --on-main: #0b2219; --tint: #1f3a30;
-      --new: #ffb48f; --new-tint: #45281b;
-    }
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
-  main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
-  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 24px; margin-bottom: 20px; }
-  h1 { margin: 0; font-size: 28px; letter-spacing: -0.02em; }
-  header p { margin: 0; color: var(--soft); }
-  .tools { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
-  input, select { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
-  input { flex: 1 1 260px; min-width: 0; }
-  :focus-visible { outline: 2px solid var(--main); outline-offset: 2px; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; }
-  .job { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.5 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  header { padding: 40px 0 20px; }
+  h1 { margin: 0; font-size: clamp(26px, 4vw, 34px); font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
+  header p { margin: 6px 0 0; color: var(--soft); }
+  .tools { display: grid; grid-template-columns: 2fr repeat(4, 1fr); gap: 10px; margin-top: 28px; }
+  input, select { width: 100%; height: 48px; font: inherit; color: var(--text); background-color: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0 14px; }
+  select { appearance: none; padding-right: 34px; text-overflow: ellipsis; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); background-size: 6px 6px; background-position: right 20px center, right 14px center; background-repeat: no-repeat; cursor: pointer; }
+  input::placeholder { color: var(--soft); opacity: 1; }
+
+  main { padding: 0 0 72px; }
+  .bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 24px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+  .bar p { margin: 0; padding: 8px 0; color: var(--soft); font-size: 15px; }
+  .tabs { display: flex; gap: 24px; }
+  .tab { font: inherit; font-weight: 600; color: var(--soft); background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 16px 0 13px; cursor: pointer; }
+  .tab:hover { color: var(--text); }
+  .tab[aria-pressed="true"] { color: var(--text); border-color: var(--text); }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 20px; }
+  .job { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; }
+  .job:hover { border-color: #4a4a4a; }
   .job[hidden] { display: none; }
-  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-  .badge { font-size: 13px; font-weight: 600; padding: 2px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--soft); }
-  .badge.new { color: var(--new); background: var(--new-tint); border-color: transparent; }
-  .badge.fresher { color: var(--main); background: var(--tint); border-color: transparent; }
-  .badge.score { color: var(--text); border-color: var(--main); }
-  h2 { margin: 0 0 4px; font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; }
   .job p { margin: 0; }
-  .place { color: var(--soft); }
-  .job .skills { margin-top: 8px; font-size: 14px; }
-  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 16px; }
-  .apply { background: var(--main); color: var(--on-main); font-weight: 600; text-decoration: none; padding: 8px 18px; border-radius: 8px; }
-  .apply:hover { filter: brightness(1.1); }
-  .mark { font: inherit; font-weight: 600; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
-  .mark:hover, .tab:hover { border-color: var(--main); }
-  .mark[aria-pressed="true"] { color: var(--main); background: var(--tint); border-color: var(--main); }
-  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
-  .tab { font: inherit; font-weight: 600; color: var(--soft); background: transparent; border: 1px solid var(--line); border-radius: 99px; padding: 6px 16px; cursor: pointer; }
-  .tab[aria-pressed="true"] { color: var(--on-main); background: var(--main); border-color: var(--main); }
-  #empty { color: var(--soft); }
-  #problem { color: var(--new); }
+  .top { display: flex; justify-content: space-between; gap: 20px; }
+  h2 { margin: 0 0 6px; font-size: 20px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; overflow-wrap: anywhere; text-wrap: balance; }
+  .company { font-weight: 600; }
+  .place, .facts { color: var(--soft); font-size: 15px; }
+  .new { color: var(--accent); font-weight: 600; }
+
+  .score { flex: none; text-align: right; color: var(--soft); font-size: 14px; line-height: 1.3; }
+  .score b { display: block; color: var(--text); font-size: 34px; font-weight: 600; line-height: 1; letter-spacing: -0.03em; }
+  .score b small { font-size: 16px; font-weight: 600; letter-spacing: 0; color: var(--soft); }
+  .score.none { max-width: 90px; }
+  .meter { display: flex; gap: 4px; margin: 18px 0 4px; }
+  .meter i { flex: 1; height: 4px; border-radius: 4px; background: var(--empty); }
+  .meter i.on { background: var(--accent); }
+
+  .skills { display: grid; grid-template-columns: 68px 1fr; gap: 8px; margin-top: 12px; font-size: 14px; }
+  .skills b { padding-top: 3px; font-weight: 600; color: var(--soft); }
+  .skills ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .skills li { padding: 2px 10px; border: 1px solid var(--line); border-radius: 7px; }
+  .skills.have li { background: var(--raised); border-color: transparent; }
+  .skills.missing li { border-style: dashed; color: var(--soft); }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 22px; }
+  .apply, .mark { display: inline-flex; align-items: center; height: 44px; font: inherit; font-weight: 600; border-radius: 10px; padding: 0 18px; cursor: pointer; }
+  .apply { background: var(--text); color: #141414; text-decoration: none; padding: 0 28px; }
+  .apply:hover { background: #ffffff; }
+  .mark { color: var(--text); background: transparent; border: 1px solid var(--line); }
+  .mark:hover { border-color: var(--soft); }
+  .mark[aria-pressed="true"] { background: var(--raised); border-color: var(--soft); }
+  .mark[aria-pressed="true"]::before { content: "\2713"; margin-right: 7px; }
+  #empty { color: var(--soft); font-size: 18px; padding: 40px 0; text-align: center; }
+  #problem { color: var(--text); }
+
+  @media (max-width: 900px) {
+    .tools { grid-template-columns: 1fr 1fr; }
+    .tools input { grid-column: 1 / -1; }
+  }
+  @media (max-width: 480px) {
+    .wrap { padding: 0 16px; }
+    .job { padding: 18px; }
+    .tabs { gap: 18px; }
+  }
 </style>
 </head>
 <body>
-<main>
 <header>
-  <div>
-    <h1 id="greeting" data-name="[[NAME]]">Job Match</h1>
-    <p id="line"></p>
-  </div>
-  <p>[[SUMMARY]]</p>
-</header>
+<div class="wrap">
+<h1 id="greeting" data-name="[[NAME]]">Job Match</h1>
+<p id="line"></p>
 <div class="tools">
   <input id="search" type="search" placeholder="Search title, company or city" aria-label="Search jobs">
   <select id="role" aria-label="Role">
@@ -76,23 +98,31 @@
     <option value="yes">Startups only</option>
   </select>
   <select id="level" aria-label="Experience">
-    <option value="">All experience levels</option>
+    <option value="">Any experience</option>
     <option value="fresher">Fresher</option>
     <option value="about 1 year">About 1 year</option>
     <option value="not stated">Experience not stated</option>
   </select>
 </div>
+</div>
+</header>
+<main>
+<div class="wrap">
+<div class="bar">
 <div class="tabs" role="group" aria-label="Show">
   <button type="button" class="tab" data-tab="all" aria-pressed="true">All</button>
   <button type="button" class="tab" data-tab="new" aria-pressed="false">New</button>
   <button type="button" class="tab" data-tab="saved" aria-pressed="false">Saved</button>
   <button type="button" class="tab" data-tab="applied" aria-pressed="false">Applied</button>
 </div>
+<p>[[SUMMARY]]</p>
+</div>
 <p id="problem" role="alert" hidden>Your browser couldn't store this. Your marks may be lost when you close the page.</p>
 <div class="cards">
 [[CARDS]]
 </div>
 <p id="empty" hidden></p>
+</div>
 </main>
 <script>
   const LINES = [
@@ -198,8 +228,8 @@
       const card = document.createElement("article");
       card.className = "job";
       Object.assign(card.dataset, mark.data, { link, new: "no", closed: "yes" });
-      card.innerHTML = `<div class="badges"><span class="badge">No longer listed</span></div>
-        <h2></h2><p class="company"></p><p class="place"></p>
+      card.innerHTML = `<h2></h2><p class="company"></p><p class="place"></p>
+        <p class="facts">No longer listed</p>
         <div class="actions">
           <button type="button" class="mark" data-mark="saved">Save</button>
           <button type="button" class="mark" data-mark="applied">Applied</button>
