@@ -132,6 +132,8 @@ On Linux you can use cron, and on Windows Task Scheduler. Set the project folder
 3. Send yourself a test: `.venv/bin/python send_email.py`
 4. Set `email_alerts: true` in `profile.yaml`.
 
+Sending through [Brevo](https://www.brevo.com/) is being added. To test it, add `BREVO_API_KEY` to `.env`, verify your address as a sender in Brevo, and run `.venv/bin/python send_email.py --brevo`. `main.py` still uses Gmail.
+
 ## Architecture
 
 ```mermaid

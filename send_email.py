@@ -1,10 +1,16 @@
 import os
+import re
 import smtplib
+import sys
 from email.message import EmailMessage
+from html import escape
 
+import requests
 from dotenv import load_dotenv
 
 from make_page import company_name
+
+BREVO = "https://api.brevo.com/v3/smtp/email"
 
 
 def send_email(subject, body):
@@ -25,6 +31,32 @@ def send_email(subject, body):
         server.send_message(message)
 
 
+def send_with_brevo(subject, body):
+    """Send yourself an email through Brevo. Raises ValueError if it is refused."""
+    load_dotenv()
+    address = os.getenv("EMAIL_ADDRESS")
+    key = os.getenv("BREVO_API_KEY")
+    if not address or not key:
+        raise ValueError("Fill in EMAIL_ADDRESS and BREVO_API_KEY in .env first")
+
+    reply = requests.post(
+        BREVO,
+        headers={"api-key": key},
+        json={
+            "sender": {"name": "Job Match", "email": address},
+            "to": [{"email": address}],
+            "subject": subject,
+            "htmlContent": "<p>" + escape(body).replace("\n", "<br>") + "</p>",
+        },
+        timeout=30,
+    )
+    if reply.status_code != 201:
+        # Brevo's message can repeat the address, the key or this computer's IP address.
+        message = reply.text[:400].replace(address, "<address>").replace(key, "<key>")
+        message = re.sub(r"\b\d{1,3}(\.\d{1,3}){3}\b|\b(?:[0-9a-f]{0,4}:){3,}[0-9a-f]{0,4}", "<ip>", message)
+        raise ValueError(f"Brevo refused the email: {reply.status_code} {message}")
+
+
 def jobs_email(jobs):
     word = "job" if len(jobs) == 1 else "jobs"
     parts = []
@@ -39,5 +71,9 @@ def jobs_email(jobs):
 
 
 if __name__ == "__main__":
-    send_email("Job Match test", "It works! Your job emails will arrive here.")
+    send = send_with_brevo if "--brevo" in sys.argv else send_email
+    try:
+        send("Job Match test", "It works! Your job emails will arrive here.")
+    except (ValueError, requests.RequestException) as error:
+        raise SystemExit(f"Could not send the email: {error}")
     print("Test email sent. Check your inbox.")
