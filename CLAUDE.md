@@ -1,4 +1,4 @@
-# AI Job Match Assistant
+# JobRadar
 Personal tool: fetch jobs, match them to my profile, email me the best ones.
 
 ## Stack

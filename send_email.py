@@ -44,7 +44,7 @@ def send_with_brevo(subject, body):
         BREVO,
         headers={"api-key": key},
         json={
-            "sender": {"name": "Job Match", "email": address},
+            "sender": {"name": "JobRadar", "email": address},
             "to": [{"email": address}],
             "subject": subject,
             "htmlContent": "<p>" + escape(body).replace("\n", "<br>") + "</p>",
@@ -90,7 +90,7 @@ def jobs_email(jobs):
 if __name__ == "__main__":
     send = send_with_brevo if "--brevo" in sys.argv else send_email
     try:
-        send("Job Match test", "It works! Your job emails will arrive here.")
+        send("JobRadar test", "It works! Your job emails will arrive here.")
     except (ValueError, requests.RequestException) as error:
         raise SystemExit(f"Could not send the email: {error}")
     print("Test email sent. Check your inbox.")

@@ -1,4 +1,4 @@
-# Job Match: the project explained
+# JobRadar: the project explained
 
 This file explains what the project does, how each part works, and what is left to do. For setup steps, see `README.md`.
 
@@ -6,7 +6,7 @@ This file explains what the project does, how each part works, and what is left 
 
 ## 1. What the project does
 
-Job Match looks for software jobs in India that suit a fresher. Every hour it:
+JobRadar looks for software jobs in India that suit a fresher. Every hour it:
 
 1. Collects jobs from public company job boards
 2. Keeps only the jobs that match my preferences

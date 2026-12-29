@@ -1,6 +1,6 @@
-# Job Match
+# JobRadar
 
-Job Match checks company job boards every hour (or whenever you run it), keeps the software jobs in India that suit you, and compares each one with your resume. You see the results on a dashboard that runs on your own computer.
+JobRadar checks company job boards every hour (or whenever you run it), keeps the software jobs in India that suit you, and compares each one with your resume. You see the results on a dashboard that runs on your own computer.
 
 It filters jobs with plain Python rules and stores them in a free MongoDB Atlas database. Scores come from Google's Gemini if you add a free API key, and from keyword matching if you don't or if Gemini is busy.
 
@@ -20,8 +20,8 @@ You need [Python 3](https://www.python.org/downloads/) and [Git](https://git-scm
 **1. Get the code**
 
 ```bash
-git clone https://github.com/NityaShukla25/job-match.git
-cd job-match
+git clone https://github.com/NityaShukla25/job-radar.git
+cd job-radar
 ```
 
 **2. Install the libraries**
@@ -85,7 +85,7 @@ Each job is scored once and the result is saved. Read [Privacy](#privacy) first 
 
 ### Update every hour (macOS)
 
-Create `~/Library/LaunchAgents/com.jobmatch.hourly.plist` with the text below. Replace `/path/to/job-match` with your project folder in all three places.
+Create `~/Library/LaunchAgents/com.jobmatch.hourly.plist` with the text below. Replace `/path/to/job-radar` with your project folder in all three places.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -95,10 +95,10 @@ Create `~/Library/LaunchAgents/com.jobmatch.hourly.plist` with the text below. R
   <key>Label</key><string>com.jobmatch.hourly</string>
   <key>ProgramArguments</key>
   <array>
-    <string>/path/to/job-match/.venv/bin/python</string>
-    <string>/path/to/job-match/main.py</string>
+    <string>/path/to/job-radar/.venv/bin/python</string>
+    <string>/path/to/job-radar/main.py</string>
   </array>
-  <key>WorkingDirectory</key><string>/path/to/job-match</string>
+  <key>WorkingDirectory</key><string>/path/to/job-radar</string>
   <key>StartCalendarInterval</key>
   <dict><key>Minute</key><integer>17</integer></dict>
 </dict>
