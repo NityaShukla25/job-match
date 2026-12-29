@@ -1,6 +1,6 @@
 # Job Match
 
-Job Match checks company job boards every day, keeps the software jobs in India that suit you, and compares each one with your resume. You see the results on a dashboard that runs on your own computer.
+Job Match checks company job boards every hour (or whenever you run it), keeps the software jobs in India that suit you, and compares each one with your resume. You see the results on a dashboard that runs on your own computer.
 
 It filters jobs with plain Python rules and stores them in a free MongoDB Atlas database. Scores come from Google's Gemini if you add a free API key, and from keyword matching if you don't or if Gemini is busy.
 
@@ -83,16 +83,16 @@ GEMINI_API_KEY=your-key
 
 Each job is scored once and the result is saved. Read [Privacy](#privacy) first to see what is sent.
 
-### Update every day (macOS)
+### Update every hour (macOS)
 
-Create `~/Library/LaunchAgents/com.jobmatch.daily.plist` with the text below. Replace `/path/to/job-match` with your project folder in all three places.
+Create `~/Library/LaunchAgents/com.jobmatch.hourly.plist` with the text below. Replace `/path/to/job-match` with your project folder in all three places.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>Label</key><string>com.jobmatch.daily</string>
+  <key>Label</key><string>com.jobmatch.hourly</string>
   <key>ProgramArguments</key>
   <array>
     <string>/path/to/job-match/.venv/bin/python</string>
@@ -100,7 +100,7 @@ Create `~/Library/LaunchAgents/com.jobmatch.daily.plist` with the text below. Re
   </array>
   <key>WorkingDirectory</key><string>/path/to/job-match</string>
   <key>StartCalendarInterval</key>
-  <dict><key>Hour</key><integer>9</integer><key>Minute</key><integer>0</integer></dict>
+  <dict><key>Minute</key><integer>17</integer></dict>
 </dict>
 </plist>
 ```
@@ -108,13 +108,13 @@ Create `~/Library/LaunchAgents/com.jobmatch.daily.plist` with the text below. Re
 Then turn it on:
 
 ```bash
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.jobmatch.daily.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.jobmatch.hourly.plist
 ```
 
-It runs at 9 AM each day. To turn it off:
+It runs at 17 minutes past each hour. If your Mac was asleep, it runs once when it wakes. To turn it off:
 
 ```bash
-launchctl bootout gui/$(id -u)/com.jobmatch.daily
+launchctl bootout gui/$(id -u)/com.jobmatch.hourly
 ```
 
 On Linux you can use cron, and on Windows Task Scheduler. Set the project folder as the working directory.
@@ -156,7 +156,7 @@ flowchart TD
     E -.->|optional| J[send_email.py]
 ```
 
-`main.py` runs these steps in order. If one job board doesn't answer, it is skipped and the rest continue.
+`main.py` runs these steps in order. If one job board doesn't answer, it is skipped and the rest continue. On macOS and Linux, a lock stops two updates from running at the same time.
 
 | File | Job |
 |---|---|

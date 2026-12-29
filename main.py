@@ -15,11 +15,24 @@ from scores import add_gemini_scores
 from send_email import jobs_email, jobs_to_email, send_with_brevo
 from skills import find_skills, score_jobs, use_gemini_scores
 
+try:
+    import fcntl
+except ImportError:  # Windows has no fcntl, so there is no lock there.
+    fcntl = None
+
 FETCHERS = {
     "greenhouse": fetch_greenhouse,
     "lever": fetch_lever,
     "ashby": fetch_ashby,
 }
+
+# Hold a lock on this file until the program ends, so two updates can't overlap.
+lock = open(__file__)
+if fcntl:
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise SystemExit("Another update is still running, so this one stopped.")
 
 with open("profile.yaml") as file:
     profile = yaml.safe_load(file)
