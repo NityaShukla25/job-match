@@ -4,7 +4,8 @@ from datetime import date
 
 from pymongo.errors import PyMongoError
 
-from scores import connect, find_score, save_score
+from database import connect
+from scores import find_score, save_score
 
 LINK = "https://example.com/jobs/made-up-job"
 RESULT = {

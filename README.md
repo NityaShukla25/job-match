@@ -2,7 +2,7 @@
 
 Job Match checks company job boards every day, keeps the software jobs in India that suit you, and compares each one with your resume. You see the results on a dashboard that runs on your own computer.
 
-It uses plain Python rules and keyword matching. There is no AI model, no account to create and no API key.
+It uses plain Python rules and keyword matching. Jobs are stored in a free MongoDB Atlas database. The dashboard's scores don't use an AI model; Gemini scoring is being tested separately in `try_gemini.py`.
 
 ## What it does
 
@@ -45,13 +45,23 @@ Open `profile.yaml` and set your name, roles and companies. The comments in the 
 
 Save it in the project folder as `resume.pdf`. It must contain real text, not a scanned picture. Without a resume the dashboard still works, but jobs have no skill match.
 
-**5. Run it**
+**5. Connect a database**
+
+Create a free cluster on [MongoDB Atlas](https://www.mongodb.com/atlas), add a database user, and allow your IP address under Network Access. Then create a file named `.env` in the project folder with your connection string:
+
+```
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/
+```
+
+Never share `.env` or add it to Git.
+
+**6. Run it**
 
 ```bash
 .venv/bin/python main.py
 ```
 
-**6. Open the dashboard**
+**7. Open the dashboard**
 
 Open `jobs.html` in your browser. On a Mac:
 
@@ -102,7 +112,7 @@ On Linux you can use cron, and on Windows Task Scheduler. Set the project folder
 ### Email alerts (Gmail)
 
 1. Create a Gmail [app password](https://myaccount.google.com/apppasswords). This needs 2-Step Verification.
-2. Create a file named `.env` in the project folder:
+2. Add these lines to `.env`:
 
    ```
    EMAIL_ADDRESS=you@example.com
@@ -112,8 +122,6 @@ On Linux you can use cron, and on Windows Task Scheduler. Set the project folder
 3. Send yourself a test: `.venv/bin/python send_email.py`
 4. Set `email_alerts: true` in `profile.yaml`.
 
-Never share `.env` or add it to Git.
-
 ## Architecture
 
 ```mermaid
@@ -121,7 +129,7 @@ flowchart TD
     A[Greenhouse, Lever and Ashby APIs] -->|JSON| B[fetch_jobs.py<br>one common job format]
     P[profile.yaml<br>your settings] --> C
     B --> C[filters.py<br>location, role, experience, pay]
-    C --> D[(jobs.db<br>SQLite)]
+    C --> D[(MongoDB Atlas<br>jobs)]
     D --> E[skills.py<br>skill match]
     R[resume.pdf] --> F[resume.py<br>reads the text] --> E
     E --> G[make_page.py + page_template.html]
@@ -139,6 +147,8 @@ flowchart TD
 | `clean_text.py` | Turns HTML descriptions into plain text |
 | `filters.py` | Checks location, role, experience and pay |
 | `database.py` | Saves jobs and remembers which are new |
+| `gemini.py`, `scores.py`, `try_gemini.py` | Gemini scoring, still being tested and not used by `main.py` |
+| `try_mongo.py` | Checks the MongoDB connection with a made-up score |
 | `resume.py` | Reads the text from `resume.pdf` |
 | `skills.py` | Finds skills and works out the score |
 | `groups.py` | Sorts jobs by role and city, and marks startups |
@@ -159,7 +169,7 @@ A job that mentions fewer than 5 skills shows "Not enough information" instead o
 
 ## Tech stack
 
-**Languages:** Python, JavaScript, HTML, CSS, SQL
+**Languages:** Python, JavaScript, HTML, CSS
 
 | Tool | Used for |
 |---|---|
@@ -168,7 +178,7 @@ A job that mentions fewer than 5 skills shows "Not enough information" instead o
 | [PyYAML](https://pyyaml.org/) | Reading `profile.yaml` |
 | [pypdf](https://pypdf.readthedocs.io/) | Reading the resume |
 | [python-dotenv](https://pypi.org/project/python-dotenv/) | Reading `.env` |
-| SQLite | Storing jobs |
+| [MongoDB Atlas](https://www.mongodb.com/atlas) and [PyMongo](https://pymongo.readthedocs.io/) | Storing jobs |
 | [pytest](https://docs.pytest.org/) | Tests |
 
 ## Run the tests
@@ -177,9 +187,11 @@ A job that mentions fewer than 5 skills shows "Not enough information" instead o
 .venv/bin/python -m pytest
 ```
 
+The database tests use temporary collections in your MongoDB database and delete them afterwards. They are skipped if `MONGODB_URI` isn't set.
+
 ## Privacy
 
-Your resume, settings, password and saved jobs stay on your computer. Git ignores `resume.pdf`, `profile.yaml`, `.env`, `jobs.db` and `jobs.html`. The program only contacts the job boards, and Gmail if you turn on email.
+Your resume, settings and passwords stay on your computer. Job details are stored in your own MongoDB Atlas database. Git ignores `resume.pdf`, `profile.yaml`, `.env`, `jobs.db` and `jobs.html`. `main.py` only contacts the job boards, MongoDB Atlas, and Gmail if you turn on email. `try_gemini.py` also sends your skill names, target roles, level and three job texts to Google's Gemini. On its free tier, Google may use that data and people may read it. Your resume text and name are not sent.
 
 ## Limits
 

@@ -2,15 +2,15 @@
 
 Add --details to also see the matched and missing skills and the reasons.
 """
-import sqlite3
 import sys
 from datetime import date
 
 import yaml
 
+from database import connect, load_jobs
 from gemini import GeminiError, profile_text, score_with_gemini
 from resume import read_resume
-from scores import connect, find_score, save_score
+from scores import find_score, save_score
 from skills import find_skills, score_jobs
 
 
@@ -25,13 +25,9 @@ if __name__ == "__main__":
     skills = find_skills(read_resume())
     profile = profile_text(skills, settings["roles"], settings["level"])
 
-    database = sqlite3.connect("file:jobs.db?mode=ro", uri=True)
-    database.row_factory = sqlite3.Row
-    jobs = [dict(row) for row in database.execute("SELECT * FROM jobs")]
-    database.close()
-
     with connect() as client:
         scores = client["job_match"]["scores"]
+        jobs = load_jobs(client["job_match"]["jobs"], "2000-01-01")
         for job in pick_three(jobs):
             print(job["title"], "|", job["company"])
             result = find_score(scores, job["link"])

@@ -3,8 +3,9 @@ from datetime import date, datetime, timedelta
 
 import requests
 import yaml
+from pymongo.errors import PyMongoError
 
-from database import load_jobs, mark_emailed, open_database, save_job
+from database import connect, load_jobs, mark_emailed, save_job
 from fetch_jobs import fetch_ashby, fetch_greenhouse, fetch_lever
 from filters import experience_level, is_in_india, matches_role, pay_status
 from groups import is_startup
@@ -21,7 +22,14 @@ FETCHERS = {
 with open("profile.yaml") as file:
     profile = yaml.safe_load(file)
 
-connection = open_database("jobs.db")
+try:
+    client = connect()
+    client.admin.command("ping")
+except (PyMongoError, ValueError) as error:
+    # Print only the kind of error: the full message can contain the server name.
+    raise SystemExit(f"Could not open MongoDB ({type(error).__name__}). The last page was kept.")
+
+jobs_collection = client["job_match"]["jobs"]
 today = date.today().isoformat()
 
 total_jobs = 0
@@ -55,7 +63,7 @@ for source, fetch in FETCHERS.items():
 
             job["level"] = level
             job["pay"] = pay
-            is_new = save_job(connection, job, today)
+            is_new = save_job(jobs_collection, job, today)
 
             total_matches += 1
             if is_new:
@@ -69,7 +77,7 @@ for source, fetch in FETCHERS.items():
             print()
 
 two_days_ago = (date.today() - timedelta(days=2)).isoformat()
-saved_jobs = [dict(job) for job in load_jobs(connection, two_days_ago)]
+saved_jobs = load_jobs(jobs_collection, two_days_ago)
 
 for job in saved_jobs:
     job["startup"] = is_startup(job["company"], profile.get("startups", []))
@@ -91,13 +99,13 @@ if not profile.get("email_alerts"):
 elif to_email:
     try:
         send_email(*jobs_email(to_email))
-        mark_emailed(connection, to_email, today)
+        mark_emailed(jobs_collection, to_email, today)
         print("Emailed", len(to_email), "new jobs")
     except (ValueError, OSError, smtplib.SMTPException) as error:
         print("Could not send the email:", error)
 else:
     print("No new jobs to email")
 
-connection.close()
+client.close()
 
 print("Matches:", total_matches, "of", total_jobs, "jobs |", total_new, "new")
