@@ -44,6 +44,14 @@ def skill_score(job_skills, my_skills):
     return round(100 * len(job_skills & my_skills) / len(job_skills))
 
 
+def best_first(jobs):
+    return sorted(
+        jobs,
+        key=lambda job: -1 if job.get("score") is None else job["score"],
+        reverse=True,
+    )
+
+
 def score_jobs(jobs):
     """Compare each job's skills to the resume. Best match first, no score last."""
     my_skills = find_skills(read_resume())
@@ -56,8 +64,27 @@ def score_jobs(jobs):
             "have": sorted(job_skills & my_skills),
             "missing": sorted(job_skills - my_skills),
         })
-    return sorted(
-        scored,
-        key=lambda job: -1 if job["score"] is None else job["score"],
-        reverse=True,
-    )
+    return best_first(scored)
+
+
+def check_skills(matched, missing, my_skills):
+    """Correct Gemini's two lists using the skills really found in the resume."""
+    # "Postgres" becomes "PostgreSQL". A match that isn't in the resume is dropped.
+    have = {name for skill in matched for name in find_skills(skill) & my_skills}
+    mine = {name.lower(): name for name in my_skills}
+    have |= {mine[skill.lower()] for skill in missing if skill.lower() in mine}
+    return sorted(have), [skill for skill in missing if skill.lower() not in mine]
+
+
+def use_gemini_scores(jobs, my_skills):
+    """Show the Gemini score where there is one, and keep the keyword score elsewhere."""
+    for job in jobs:
+        result = job.get("gemini")
+        if result:
+            job["have"], job["missing"] = check_skills(
+                result["matched_skills"], result["missing_skills"], my_skills
+            )
+            job["score"] = result["score"]
+            job["reason"] = result["reason"]
+            job["scored_by"] = "Gemini"
+    return best_first(jobs)

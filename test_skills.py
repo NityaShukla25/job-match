@@ -1,5 +1,5 @@
 import skills
-from skills import find_skills, skill_score
+from skills import check_skills, find_skills, skill_score, use_gemini_scores
 
 
 def test_similar_names_are_not_mixed_up():
@@ -36,3 +36,22 @@ def test_best_match_is_first_and_no_score_is_last(monkeypatch):
     assert [job["score"] for job in jobs] == [40, 0, None]
     assert jobs[0]["have"] == ["Python", "SQL"]
     assert jobs[0]["missing"] == ["AWS", "Docker", "Redis"]
+
+
+def test_gemini_skills_are_checked_against_the_resume():
+    have, missing = check_skills(
+        ["Postgres", "Problem-solving", "Rust"], ["python", "React Native"], {"PostgreSQL", "Python", "React"}
+    )
+    assert have == ["PostgreSQL", "Python"]
+    assert missing == ["React Native"]
+
+
+def test_gemini_score_replaces_the_keyword_score():
+    result = {"score": 85, "matched_skills": ["SQL"], "missing_skills": [], "reason": "Fits."}
+    jobs = [
+        {"title": "waiting", "score": 60, "have": [], "missing": [], "gemini": None},
+        {"title": "scored", "score": 20, "have": [], "missing": [], "gemini": result},
+    ]
+    first, second = use_gemini_scores(jobs, {"SQL"})
+    assert (first["title"], first["score"], first["scored_by"]) == ("scored", 85, "Gemini")
+    assert second["score"] == 60 and "scored_by" not in second

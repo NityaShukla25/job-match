@@ -2,13 +2,13 @@
 
 Job Match checks company job boards every day, keeps the software jobs in India that suit you, and compares each one with your resume. You see the results on a dashboard that runs on your own computer.
 
-It uses plain Python rules and keyword matching. Jobs are stored in a free MongoDB Atlas database. The dashboard's scores don't use an AI model; Gemini scoring is being tested separately in `try_gemini.py`.
+It filters jobs with plain Python rules and stores them in a free MongoDB Atlas database. Scores come from Google's Gemini if you add a free API key, and from keyword matching if you don't or if Gemini is busy.
 
 ## What it does
 
 - Collects jobs from public Greenhouse, Lever and Ashby job boards
 - Filters by location in India, role, experience and pay
-- Gives each job a skill match out of 100, with matched and missing skills
+- Gives each job a score out of 100, with matched and missing skills, and a short reason when Gemini scored it
 - Shows the jobs on a dashboard with search, filters, and Save and Applied buttons
 - Marks new jobs and startups
 - Can email you new jobs (optional, off by default)
@@ -73,6 +73,16 @@ Run `main.py` again whenever you want fresh jobs. Your Saved and Applied marks a
 
 ## Optional extras
 
+### Gemini scores
+
+Create a free key in [Google AI Studio](https://aistudio.google.com/api-keys) and add it to `.env`:
+
+```
+GEMINI_API_KEY=your-key
+```
+
+Each job is scored once and the result is saved. Read [Privacy](#privacy) first to see what is sent.
+
 ### Update every day (macOS)
 
 Create `~/Library/LaunchAgents/com.jobmatch.daily.plist` with the text below. Replace `/path/to/job-match` with your project folder in all three places.
@@ -130,7 +140,11 @@ flowchart TD
     P[profile.yaml<br>your settings] --> C
     B --> C[filters.py<br>location, role, experience, pay]
     C --> D[(MongoDB Atlas<br>jobs)]
-    D --> E[skills.py<br>skill match]
+    D --> E[skills.py<br>keyword score]
+    D --> K[scores.py + gemini.py<br>Gemini score, once per job]
+    F -->|skill names only| K
+    K <--> L[(MongoDB Atlas<br>scores)]
+    K --> G
     R[resume.pdf] --> F[resume.py<br>reads the text] --> E
     E --> G[make_page.py + page_template.html]
     G --> H[jobs.html<br>dashboard]
@@ -147,10 +161,12 @@ flowchart TD
 | `clean_text.py` | Turns HTML descriptions into plain text |
 | `filters.py` | Checks location, role, experience and pay |
 | `database.py` | Saves jobs and remembers which are new |
-| `gemini.py`, `scores.py`, `try_gemini.py` | Gemini scoring, still being tested and not used by `main.py` |
+| `gemini.py` | Asks Gemini for a score, skills, reason and similarity |
+| `scores.py` | Scores each job with Gemini once and saves the result |
+| `try_gemini.py` | Compares Gemini and keyword scores for three jobs |
 | `try_mongo.py` | Checks the MongoDB connection with a made-up score |
 | `resume.py` | Reads the text from `resume.pdf` |
-| `skills.py` | Finds skills and works out the score |
+| `skills.py` | Finds skills, works out the keyword score, and checks Gemini's skill lists |
 | `groups.py` | Sorts jobs by role and city, and marks startups |
 | `make_page.py` | Builds the dashboard from the template |
 | `page_template.html` | The dashboard's design and buttons |
@@ -159,13 +175,17 @@ flowchart TD
 
 ### How the score works
 
-The program looks for more than 50 common skills in the job description and in your resume.
+The label under each score says where it came from.
+
+**Gemini** reads the job text and compares it with your skill names, target roles and level. If it is busy, the program tries once more, then waits for the next run. Matched skills are checked against your resume before they are shown.
+
+**Keywords** is the fallback. The program looks for more than 50 common skills in the job description and in your resume.
 
 ```
 score = skills in both / skills the job mentions x 100
 ```
 
-A job that mentions fewer than 5 skills shows "Not enough information" instead of a score. The score compares skills only. It is not your chance of getting the job. To add a skill, add one line to `SKILLS` in `skills.py`.
+A job that mentions fewer than 5 skills shows "Not enough information" instead of a score. This score compares skills only. Neither score is your chance of getting the job. To add a skill, add one line to `SKILLS` in `skills.py`.
 
 ## Tech stack
 
@@ -173,12 +193,13 @@ A job that mentions fewer than 5 skills shows "Not enough information" instead o
 
 | Tool | Used for |
 |---|---|
-| [requests](https://requests.readthedocs.io/) | Calling the job board APIs |
+| [requests](https://requests.readthedocs.io/) | Calling the job board and Gemini APIs |
+| [Gemini API](https://aistudio.google.com/docs) | Scoring jobs (`gemini-3.5-flash-lite`, `gemini-embedding-001`) |
 | [Beautiful Soup](https://www.crummy.com/software/BeautifulSoup/) | Cleaning HTML |
 | [PyYAML](https://pyyaml.org/) | Reading `profile.yaml` |
 | [pypdf](https://pypdf.readthedocs.io/) | Reading the resume |
 | [python-dotenv](https://pypi.org/project/python-dotenv/) | Reading `.env` |
-| [MongoDB Atlas](https://www.mongodb.com/atlas) and [PyMongo](https://pymongo.readthedocs.io/) | Storing jobs |
+| [MongoDB Atlas](https://www.mongodb.com/atlas) and [PyMongo](https://pymongo.readthedocs.io/) | Storing jobs and scores |
 | [pytest](https://docs.pytest.org/) | Tests |
 
 ## Run the tests
@@ -191,7 +212,7 @@ The database tests use temporary collections in your MongoDB database and delete
 
 ## Privacy
 
-Your resume, settings and passwords stay on your computer. Job details are stored in your own MongoDB Atlas database. Git ignores `resume.pdf`, `profile.yaml`, `.env`, `jobs.db` and `jobs.html`. `main.py` only contacts the job boards, MongoDB Atlas, and Gmail if you turn on email. `try_gemini.py` also sends your skill names, target roles, level and three job texts to Google's Gemini. On its free tier, Google may use that data and people may read it. Your resume text and name are not sent.
+Your resume, settings and passwords stay on your computer. Job details and scores, including matched and missing skills, are stored in your own MongoDB Atlas database. Git ignores `resume.pdf`, `profile.yaml`, `.env`, `jobs.db` and `jobs.html`. `main.py` only contacts the job boards, MongoDB Atlas, and Gmail if you turn on email. If you add a Gemini key, your skill names, target roles, level and the job texts are sent to Google. On the free tier, Google may use that data and people may read it. Your resume text and name are not sent.
 
 ## Limits
 

@@ -39,8 +39,12 @@ def profile_text(skills, roles, level):
     return f"Level: {level}. Looking for: {', '.join(roles)}. Skills: {', '.join(sorted(skills))}."
 
 
+def gemini_key():
+    return dotenv_values(Path(__file__).with_name(".env")).get("GEMINI_API_KEY")
+
+
 def call_gemini(address, body):
-    key = dotenv_values(Path(__file__).with_name(".env")).get("GEMINI_API_KEY")
+    key = gemini_key()
     if not key:
         raise GeminiError("GEMINI_API_KEY is missing from .env")
     try:

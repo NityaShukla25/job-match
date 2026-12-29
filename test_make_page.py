@@ -29,13 +29,20 @@ def test_job_text_cannot_add_code_to_the_page():
 
 
 def test_score_and_skills_are_shown():
-    assert "Skill match" not in build_page([JOB], "2026-12-28", "today")
+    assert "/100" not in build_page([JOB], "2026-12-28", "today")
     job = {**JOB, "score": 40, "have": ["Python", "SQL"], "missing": ["AWS", "Docker", "Go"]}
     page = build_page([job], "2026-12-28", "today")
-    assert "40<small>/100" in page
+    assert "40<small>/100</small></b>Keywords" in page
     assert "<b>Matched</b><ul><li>Python</li><li>SQL</li></ul>" in page
     assert "<b>Missing</b><ul><li>AWS</li><li>Docker</li><li>Go</li></ul>" in page
     assert page.count('<i class="on"></i>') == 2
+
+
+def test_gemini_score_shows_its_reason():
+    job = {**JOB, "score": 85, "have": [], "missing": [], "scored_by": "Gemini", "reason": "Fits <b>"}
+    page = build_page([job], "2026-12-28", "today")
+    assert "85<small>/100</small></b>Gemini" in page
+    assert '<p class="reason">Fits &lt;b&gt;</p>' in page
 
 
 def test_score_of_zero_is_still_a_score():

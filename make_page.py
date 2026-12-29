@@ -15,6 +15,7 @@ CARD = """<article class="job" data-level="{level}" data-roles="{roles}" data-ci
     </div>
     {score}
   </div>
+  {reason}
   {skills}
   <div class="actions">
     <a class="apply" href="{link}" target="_blank" rel="noopener" aria-label="Apply for {title} at {company}">Apply</a>
@@ -62,7 +63,14 @@ def score_block(job):
         return ""
     if job["score"] is None:
         return '<p class="score none">Not enough information</p>'
-    return f'<p class="score"><b>{job["score"]}<small>/100</small></b>Skill match</p>'
+    label = escape(job.get("scored_by", "Keywords"))
+    return f'<p class="score"><b>{job["score"]}<small>/100</small></b>{label}</p>'
+
+
+def reason_block(job):
+    if not job.get("reason"):
+        return ""
+    return f'<p class="reason">{escape(job["reason"])}</p>'
 
 
 def skills_block(job):
@@ -89,6 +97,7 @@ def build_page(jobs, today, updated, name=""):
             is_startup="yes" if job.get("startup") else "no",
             facts=job_facts(job, is_new),
             score=score_block(job),
+            reason=reason_block(job),
             skills=skills_block(job),
             level=escape(job["level"]),
             roles=escape("|".join(role_groups(job["title"]))),

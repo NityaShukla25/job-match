@@ -8,10 +8,13 @@ from pymongo.errors import PyMongoError
 from database import connect, load_jobs, mark_emailed, save_job
 from fetch_jobs import fetch_ashby, fetch_greenhouse, fetch_lever
 from filters import experience_level, is_in_india, matches_role, pay_status
+from gemini import gemini_key, profile_text
 from groups import is_startup
 from make_page import build_page
+from resume import read_resume
+from scores import add_gemini_scores
 from send_email import jobs_email, send_email
-from skills import score_jobs
+from skills import find_skills, score_jobs, use_gemini_scores
 
 FETCHERS = {
     "greenhouse": fetch_greenhouse,
@@ -88,6 +91,18 @@ try:
 except Exception as error:
     # The page is still useful without scores, so never stop here.
     print("Could not score the jobs:", error)
+
+if gemini_key():
+    try:
+        my_skills = find_skills(read_resume())
+        about_me = profile_text(my_skills, profile["roles"], profile["level"])
+        add_gemini_scores(saved_jobs, client["job_match"]["scores"], about_me, today)
+        saved_jobs = use_gemini_scores(saved_jobs, my_skills)
+    except Exception as error:
+        # Print only the kind of error: a MongoDB message can contain the server name.
+        print("Gemini scoring stopped:", type(error).__name__)
+else:
+    print("Gemini scoring is off: no GEMINI_API_KEY in .env")
 
 updated = datetime.now().strftime("%d %b %Y, %I:%M %p")
 with open("jobs.html", "w", encoding="utf-8") as file:
