@@ -1,7 +1,5 @@
 import re
 
-from resume import read_resume
-
 SKILLS = {
     "Python": r"python", "Java": r"java", "JavaScript": r"javascript|js|es6",
     "TypeScript": r"typescript", "C++": r"c\+\+", "C#": r"c#|\.net",
@@ -52,9 +50,8 @@ def best_first(jobs):
     )
 
 
-def score_jobs(jobs):
-    """Compare each job's skills to the resume. Best match first, no score last."""
-    my_skills = find_skills(read_resume())
+def score_jobs(jobs, my_skills):
+    """Compare each job's skills to mine. Best match first, no score last."""
     scored = []
     for job in jobs:
         job_skills = find_skills(f"{job['title']}. {job['description']}")

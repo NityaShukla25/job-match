@@ -1,44 +1,21 @@
-import os
 import re
-import smtplib
-import sys
-from email.message import EmailMessage
 from html import escape
 
 import requests
-from dotenv import load_dotenv
 
 from make_page import company_name
+from settings import get_key
 
 BREVO = "https://api.brevo.com/v3/smtp/email"
 GOOD_SCORE = 70
 
 
-def send_email(subject, body):
-    load_dotenv()
-    address = os.getenv("EMAIL_ADDRESS")
-    password = os.getenv("EMAIL_APP_PASSWORD")
-    if not address or not password:
-        raise ValueError("Fill in EMAIL_ADDRESS and EMAIL_APP_PASSWORD in .env first")
-
-    message = EmailMessage()
-    message["From"] = address
-    message["To"] = address
-    message["Subject"] = subject
-    message.set_content(body)
-
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as server:
-        server.login(address, password)
-        server.send_message(message)
-
-
 def send_with_brevo(subject, body):
     """Send yourself an email through Brevo. Raises ValueError if it is refused."""
-    load_dotenv()
-    address = os.getenv("EMAIL_ADDRESS")
-    key = os.getenv("BREVO_API_KEY")
+    address = get_key("EMAIL_ADDRESS")
+    key = get_key("BREVO_API_KEY")
     if not address or not key:
-        raise ValueError("Fill in EMAIL_ADDRESS and BREVO_API_KEY in .env first")
+        raise ValueError("EMAIL_ADDRESS or BREVO_API_KEY is missing")
 
     reply = requests.post(
         BREVO,
@@ -88,9 +65,8 @@ def jobs_email(jobs):
 
 
 if __name__ == "__main__":
-    send = send_with_brevo if "--brevo" in sys.argv else send_email
     try:
-        send("JobRadar test", "It works! Your job emails will arrive here.")
+        send_with_brevo("JobRadar test", "It works! Your job emails will arrive here.")
     except (ValueError, requests.RequestException) as error:
         raise SystemExit(f"Could not send the email: {error}")
     print("Test email sent. Check your inbox.")

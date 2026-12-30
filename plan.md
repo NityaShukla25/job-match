@@ -125,6 +125,8 @@ On my Mac, **launchd** runs `main.py` at 17 minutes past every hour. If the Mac 
 | `clean_text.py` | Turns HTML into plain text |
 | `filters.py` | Checks location, role, experience and pay |
 | `database.py` | Connects to MongoDB; saves and loads jobs |
+| `settings.py` | Gets keys, settings and skills, on my Mac or on a server |
+| `upload_settings.py` | Copies my settings and skill names to MongoDB, without my name or resume |
 | `resume.py` | Reads the text from `resume.pdf` |
 | `skills.py` | Finds skills, works out the keyword score, checks Gemini's lists |
 | `gemini.py` | Asks Gemini for a score and similarity |
@@ -138,7 +140,7 @@ On my Mac, **launchd** runs `main.py` at 17 minutes past every hour. If the Mac 
 
 | File | What it does |
 |---|---|
-| `test_*.py` | 61 tests that check the code still works |
+| `test_*.py` | 65 tests that check the code still works |
 | `try_gemini.py` | Compares Gemini and keyword scores for three jobs |
 | `try_mongo.py` | Saves, reads and deletes a made-up score to test MongoDB |
 
@@ -185,7 +187,7 @@ On my Mac, **launchd** runs `main.py` at 17 minutes past every hour. If the Mac 
 |---|---|
 | Job boards | Only a request for their public jobs |
 | Gemini | Skill names, target roles, level and the job text |
-| MongoDB Atlas | Job details, scores, reasons, and matched and missing skills |
+| MongoDB Atlas | Job details, scores, reasons, matched and missing skills, and a copy of my settings and skill names |
 | Brevo | My email address and the job email |
 
 My resume text and name are not sent to Gemini. On its free tier, Google may use what it receives, and people may read it.
@@ -213,14 +215,11 @@ The project does not scrape LinkedIn or get around logins or blocks.
 - [x] Gemini scoring, with keywords as the fallback
 - [x] Jobs and scores in MongoDB Atlas
 - [x] Email for new jobs that score 70 or more
-
-### Being checked
-
-- [ ] Hourly updates: the timer is set, and the first automatic runs are being checked
+- [x] Hourly updates while my Mac is awake
+- [x] Ready for a server: keys from environment variables, and settings and skill names from MongoDB when the local files are missing
 
 ### Later
 
-- [ ] **Step 7, get ready for a server:** read keys from environment variables, use a private skill list when there is no resume, remove the old Gmail code, and update `CLAUDE.md`
 - [ ] **GitHub Actions:** run the updates even when my Mac is off
 - [ ] **Vercel:** open the dashboard from anywhere, with a login because it shows my name and skill gaps
 

@@ -2,15 +2,16 @@
 Personal tool: fetch jobs, match them to my profile, email me the best ones.
 
 ## Stack
-Python, SQLite, pytest, an LLM and embeddings.
+Python, MongoDB Atlas, Gemini (Flash-Lite and embeddings), Brevo, pytest.
 
 ## Roadmap
 1. Fetch and print jobs
-2. Store in SQLite, remove repeats, filter by my preferences
+2. Store in MongoDB, remove repeats, filter by my preferences
 3. LLM extraction of skills and experience
 4. Embedding matching against my profile
 5. LLM explanations of why a job fits and what's missing
-6. Email alerts and daily scheduling
+6. Email alerts and hourly scheduling
+7. Deployment: updates on GitHub Actions, dashboard on Vercel
 
 Work on one milestone at a time.
 
@@ -25,4 +26,5 @@ Work on one milestone at a time.
 
 ## Rules
 - Never put passwords or API keys in code.
+- The GitHub repo is public. Keep private details out of code and logs.
 - Do not scrape LinkedIn.

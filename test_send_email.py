@@ -58,9 +58,8 @@ class Reply:
 
 def use_brevo(monkeypatch, reply):
     sent = {}
-    monkeypatch.setattr(send_email, "load_dotenv", lambda: None)
-    monkeypatch.setenv("EMAIL_ADDRESS", "me@example.com")
-    monkeypatch.setenv("BREVO_API_KEY", "secret-key")
+    keys = {"EMAIL_ADDRESS": "me@example.com", "BREVO_API_KEY": "secret-key"}
+    monkeypatch.setattr(send_email, "get_key", keys.get)
     monkeypatch.setattr(send_email.requests, "post", lambda url, **details: sent.update(details) or reply)
     return sent
 

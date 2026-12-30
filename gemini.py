@@ -1,9 +1,9 @@
 """Ask Gemini how well a job fits. Sends skill names, never the resume text."""
 import json
-from pathlib import Path
 
 import requests
-from dotenv import dotenv_values
+
+from settings import get_key
 
 API = "https://generativelanguage.googleapis.com/v1beta"
 EMBEDDING_MODEL = "gemini-embedding-001"
@@ -40,13 +40,13 @@ def profile_text(skills, roles, level):
 
 
 def gemini_key():
-    return dotenv_values(Path(__file__).with_name(".env")).get("GEMINI_API_KEY")
+    return get_key("GEMINI_API_KEY")
 
 
 def call_gemini(address, body):
     key = gemini_key()
     if not key:
-        raise GeminiError("GEMINI_API_KEY is missing from .env")
+        raise GeminiError("GEMINI_API_KEY is missing")
     try:
         reply = requests.post(
             f"{API}/{address}", headers={"x-goog-api-key": key}, json=body, timeout=60

@@ -1,5 +1,4 @@
-import skills
-from skills import check_skills, find_skills, skill_score, use_gemini_scores
+from skills import check_skills, find_skills, score_jobs, skill_score, use_gemini_scores
 
 
 def test_similar_names_are_not_mixed_up():
@@ -25,13 +24,12 @@ def test_too_few_skills_gives_no_score():
     assert skill_score(set(), {"Python"}) is None
 
 
-def test_best_match_is_first_and_no_score_is_last(monkeypatch):
-    monkeypatch.setattr(skills, "read_resume", lambda: "Python and SQL")
-    jobs = skills.score_jobs([
+def test_best_match_is_first_and_no_score_is_last():
+    jobs = score_jobs([
         {"title": "No score", "description": "Python"},
         {"title": "Zero", "description": "Java, Ruby, PHP, Kotlin, Scala"},
         {"title": "Best", "description": "Python, SQL, Docker, AWS, Redis"},
-    ])
+    ], {"Python", "SQL"})
     assert [job["title"] for job in jobs] == ["Best", "Zero", "No score"]
     assert [job["score"] for job in jobs] == [40, 0, None]
     assert jobs[0]["have"] == ["Python", "SQL"]

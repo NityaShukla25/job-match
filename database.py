@@ -1,16 +1,15 @@
 """Store jobs in MongoDB. The job link is the _id, so a job can't repeat."""
-from pathlib import Path
-
-from dotenv import dotenv_values
 from pymongo import MongoClient
+
+from settings import get_key
 
 LEVEL_ORDER = {"fresher": 1, "about 1 year": 2}
 
 
 def connect():
-    address = dotenv_values(Path(__file__).with_name(".env")).get("MONGODB_URI") or ""
+    address = get_key("MONGODB_URI")
     if not address.startswith(("mongodb://", "mongodb+srv://")):
-        raise ValueError("MONGODB_URI in .env is not a MongoDB connection string")
+        raise ValueError("MONGODB_URI is missing or is not a MongoDB connection string")
     return MongoClient(address, serverSelectionTimeoutMS=15000)
 
 

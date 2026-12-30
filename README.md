@@ -131,7 +131,7 @@ You get one email when new jobs score 70 or more. Each job is emailed once.
    BREVO_API_KEY=your-key
    ```
 
-3. Send yourself a test: `.venv/bin/python send_email.py --brevo`
+3. Send yourself a test: `.venv/bin/python send_email.py`
 4. Set `email_alerts: true` in `profile.yaml`.
 
 A new job without a Gemini score waits until the next day, then its keyword score is used. To change the cut-off, edit `GOOD_SCORE` in `send_email.py`.
@@ -169,6 +169,8 @@ flowchart TD
 | `scores.py` | Scores each job with Gemini once and saves the result |
 | `try_gemini.py` | Compares Gemini and keyword scores for three jobs |
 | `try_mongo.py` | Checks the MongoDB connection with a made-up score |
+| `settings.py` | Gets keys and settings from local files, or from the server's environment and MongoDB |
+| `upload_settings.py` | Copies your settings and skill names to MongoDB for a server to use |
 | `resume.py` | Reads the text from `resume.pdf` |
 | `skills.py` | Finds skills, works out the keyword score, and checks Gemini's skill lists |
 | `groups.py` | Sorts jobs by role and city, and marks startups |
@@ -216,7 +218,7 @@ The database tests use temporary collections in your MongoDB database and delete
 
 ## Privacy
 
-Your resume, settings and passwords stay on your computer. Job details and scores, including matched and missing skills, are stored in your own MongoDB Atlas database. Git ignores `resume.pdf`, `profile.yaml`, `.env`, `jobs.db` and `jobs.html`. `main.py` only contacts the job boards, MongoDB Atlas, and Brevo if you turn on email. If you add a Gemini key, your skill names, target roles, level and the job texts are sent to Google. On the free tier, Google may use that data and people may read it. Your resume text and name are not sent.
+Your resume, name and passwords stay on your computer. Your other settings do too, unless you run `upload_settings.py`, which copies your skill names, roles, level, companies and alert settings to your MongoDB. Job details and scores, including matched and missing skills, are stored in your own MongoDB Atlas database. Git ignores `resume.pdf`, `profile.yaml`, `.env`, `jobs.db` and `jobs.html`. `main.py` only contacts the job boards, MongoDB Atlas, and Brevo if you turn on email. If you add a Gemini key, your skill names, target roles, level and the job texts are sent to Google. On the free tier, Google may use that data and people may read it. Your resume text and name are not sent.
 
 ## Limits
 

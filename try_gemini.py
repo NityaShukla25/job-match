@@ -5,30 +5,27 @@ Add --details to also see the matched and missing skills and the reasons.
 import sys
 from datetime import date
 
-import yaml
-
 from database import connect, load_jobs
 from gemini import GeminiError, profile_text, score_with_gemini
-from resume import read_resume
 from scores import find_score, save_score
-from skills import find_skills, score_jobs
+from settings import read_local_settings
+from skills import score_jobs
 
 
-def pick_three(jobs):
-    ranked = [job for job in score_jobs(jobs) if job["score"] is not None]
+def pick_three(jobs, skills):
+    ranked = [job for job in score_jobs(jobs, skills) if job["score"] is not None]
     return [ranked[0], ranked[len(ranked) // 2], ranked[-1]]
 
 
 if __name__ == "__main__":
-    with open("profile.yaml") as file:
-        settings = yaml.safe_load(file)
-    skills = find_skills(read_resume())
+    settings = read_local_settings()
+    skills = set(settings["skills"])
     profile = profile_text(skills, settings["roles"], settings["level"])
 
     with connect() as client:
         scores = client["job_match"]["scores"]
         jobs = load_jobs(client["job_match"]["jobs"], "2000-01-01")
-        for job in pick_three(jobs):
+        for job in pick_three(jobs, skills):
             print(job["title"], "|", job["company"])
             result = find_score(scores, job["link"])
             if result:

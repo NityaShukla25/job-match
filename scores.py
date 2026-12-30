@@ -46,7 +46,7 @@ def add_gemini_scores(jobs, scores, profile, today):
         try:
             result = {**ask_gemini(profile, job), "scored_on": today}
         except GeminiError as error:
-            print("Gemini could not score", job["title"], ":", str(error)[:120])
+            print("Gemini could not score a job:", str(error).split(":")[0])
             failures += 1
             if failures == MAX_FAILURES:
                 print("Gemini failed", MAX_FAILURES, "times in a row, so it can wait for the next run")
