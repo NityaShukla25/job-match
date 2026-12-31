@@ -33,13 +33,17 @@ def ask_gemini(profile, job):
         return score_with_gemini(profile, job)
 
 
-def add_gemini_scores(jobs, scores, profile, today):
-    """Put the Gemini result in job["gemini"], or None if there isn't one yet."""
+def add_saved_scores(jobs, scores):
+    """Put the saved Gemini result in job["gemini"], or None if there isn't one."""
     links = [job["link"] for job in jobs]
     saved = {score["_id"]: score for score in scores.find({"_id": {"$in": links}})}
     for job in jobs:
         job["gemini"] = saved.get(job["link"])
 
+
+def add_gemini_scores(jobs, scores, profile, today):
+    """Add the saved scores, then ask Gemini about the jobs that have none."""
+    add_saved_scores(jobs, scores)
     waiting = [job for job in jobs if job["gemini"] is None]
     new = failures = 0
     for job in waiting:
@@ -58,4 +62,4 @@ def add_gemini_scores(jobs, scores, profile, today):
         new += 1
         time.sleep(PAUSE)
 
-    print("Gemini scores:", len(saved), "already saved,", new, "new,", len(waiting) - new, "still waiting")
+    print("Gemini scores:", len(jobs) - len(waiting), "already saved,", new, "new,", len(waiting) - new, "still waiting")

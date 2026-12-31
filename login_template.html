@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobRadar</title>
+<style>
+  :root { color-scheme: dark; --page: #141414; --card: #1c1c1c; --text: #ededed; --soft: #a3a3a3; --line: #333333; --accent: #8fb4e8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; background: var(--page); color: var(--text); font: 16px/1.5 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif; }
+  form { width: 100%; max-width: 360px; }
+  h1 { margin: 0 0 24px; font-size: 30px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
+  label { display: block; margin-bottom: 6px; color: var(--soft); }
+  input, button { width: 100%; height: 48px; font: inherit; border-radius: 10px; padding: 0 14px; }
+  input { color: var(--text); background: var(--card); border: 1px solid var(--line); }
+  button { margin-top: 12px; font-weight: 600; color: #141414; background: var(--text); border: 0; cursor: pointer; }
+  button:hover { background: #ffffff; }
+  p { margin: 14px 0 0; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<form method="post" action="/login">
+  <h1>JobRadar</h1>
+  <label for="password">Password</label>
+  <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+  <button>Sign in</button>
+  <p role="alert">[[MESSAGE]]</p>
+</form>
+</body>
+</html>
