@@ -2,6 +2,8 @@ name: Update jobs
 
 on:
   workflow_dispatch: # adds a "Run workflow" button on GitHub
+  schedule:
+    - cron: "47 * * * *" # every hour at 47 past in UTC, which is 17 past in India
 
 permissions:
   contents: read
