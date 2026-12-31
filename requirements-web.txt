@@ -1,0 +1,8 @@
+# What the dashboard website needs. requirements.txt adds the rest.
+fastapi>=0.170,<1
+uvicorn>=0.58,<1
+python-multipart>=0.0.37,<1
+pymongo>=4.20,<5
+python-dotenv>=1.0,<2
+PyYAML>=6.0,<7
+requests>=2.32,<3

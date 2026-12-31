@@ -1,0 +1,15 @@
+# Block everything, then allow only what the website needs.
+*
+!requirements-web.txt
+!app.py
+!database.py
+!filters.py
+!gemini.py
+!groups.py
+!login.py
+!make_page.py
+!scores.py
+!settings.py
+!skills.py
+!login_template.html
+!page_template.html

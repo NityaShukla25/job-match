@@ -1,0 +1,8 @@
+FROM python:3.14-slim
+ENV PYTHONUNBUFFERED=1
+WORKDIR /app
+COPY requirements-web.txt .
+RUN pip install --no-cache-dir -r requirements-web.txt
+COPY . .
+# Vercel sends visitors to port 80 unless PORT says otherwise.
+CMD ["sh", "-c", "exec uvicorn app:app --host 0.0.0.0 --port ${PORT:-80}"]
